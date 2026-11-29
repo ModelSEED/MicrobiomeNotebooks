@@ -113,7 +113,11 @@ class Cycle:
             live_stage = local_live(ledger, stage)
             if stage in MAX_LIVE and len(live_stage) >= MAX_LIVE[stage]:
                 return True
-            if not self.pilot_open(stage, stage, live_stage):
+            if stage in BINNERS:                           # the FM pilot holds only the FM route (2026-11-29):
+                fm_live = [x for x in live_stage if x[1].get("remote") != "TF"]   # TF has its own pilot
+                if not self.pilot_open(stage, stage, fm_live):                     # (tf_binner_open); KBase
+                    fm_held = True                                                 # always stays open
+            elif not self.pilot_open(stage, stage, live_stage):
                 return True
         why_all = []
         with G.Gate() as g:
@@ -138,7 +142,8 @@ class Cycle:
                 if is_asm:                                 # FM MEGAHIT: ask for the expected peak, watchdog at the share
                     mem = min(G.SHARE[self.driver][1], int(FM_GB_PER_GZ_GB * self.lib_gb(t, params)) + 10)
                 if fm_held:
-                    ok, why = False, "an FM assembly is next in line"
+                    ok, why = False, ("an FM assembly is next in line" if self.fm_assemble_waiting
+                                      else f"FM: {stage} pilot")
                     break
                 ok, why = g.can(self.driver, thr, mem, disk, P.WORK)
                 if ok:
@@ -310,7 +315,8 @@ class Cycle:
         failed = [k for k, tt in ledger["tasks"].items() if tt["stage"] == stage for x in tt["attempts"]
                   if x.get("hybrid") and x.get("status") == "error" and not x.get("transient")
                   and not x.get("pilot_cleared")
-                  and (stage not in ("assemble", "coassemble") or (x.get("remote") == "poplar") == poplar)]
+                  and (stage not in ("assemble", "coassemble") or (x.get("remote") == "poplar") == poplar)
+                  and not (stage in BINNERS and x.get("remote") == "TF")]   # a TF binner failure holds only @TF
         if failed:
             held = ledger.setdefault("hybrid_held", {})
             if held.get(pkey) != failed:

@@ -801,7 +801,9 @@ def maxbin_tf(spec, tmp, p, asm, ci):
     reads = [fetch_reads(ref, spec["reads_cache"])[0] for ref in p["reads_list"]]
     t = spec.get("remote_threads", 10)
     M, B = f"{TF_ENV}/maxbin", f"{TF_ENV}/maxbin/bowtie2-2.2.3"
-    steps = [f"mkdir -p result maxbin_out && cd result",
+    # TF has no system `python`; bowtie2 2.2.3's bowtie2-build is a `#!/usr/bin/env python` wrapper (on FM it finds
+    # the venv's). Appending env_bt2/bin resolves only what TF lacks (python), system perl stays first (2026-11-29).
+    steps = [f"export PATH=$PATH:{TF_ENV}/mamba_root/envs/env_bt2/bin", f"mkdir -p result maxbin_out && cd result",
              f"{B}/bowtie2-build ../assembly.fa Bin.idx > bowtie2build.out 2> bowtie2build.err"]
     for i, r in enumerate(reads):
         n = f"lib{i}_" + os.path.basename(r)
