@@ -1,0 +1,122 @@
+{
+ "runs": [
+  "SRR19116067",
+  "SRR14626311",
+  "SRR8556606",
+  "SRR11594395"
+ ],
+ "pooled": {
+  "binned": {
+   "samples": 4,
+   "contigs": 28183,
+   "bp": 234269198,
+   "bp_pct_of_all": 20.82,
+   "bakta_CDS_per_Mbp": 916.8,
+   "open_genes_per_Mbp": 980.9,
+   "open_partial_pct": 18.58,
+   "bakta_vs_open_pct": 93.47,
+   "hypothetical_pct": 38.04,
+   "UniRef90_pct": 11.93,
+   "UniRef50_only_pct": 51.8,
+   "KO_pct": 3.74,
+   "EC_pct": 3.08,
+   "COG_pct": 0.33,
+   "Pfam_pct": 13.57,
+   "rRNA_16S": 36,
+   "rRNA_23S": 37,
+   "tRNA_per_Mbp": 14.057
+  },
+  "unb_1.0": {
+   "samples": 4,
+   "contigs": 320930,
+   "bp": 431767657,
+   "bp_pct_of_all": 38.36,
+   "bakta_CDS_per_Mbp": 1044.2,
+   "open_genes_per_Mbp": 1464.8,
+   "open_partial_pct": 73.57,
+   "bakta_vs_open_pct": 71.28,
+   "hypothetical_pct": 71.59,
+   "UniRef90_pct": 3.96,
+   "UniRef50_only_pct": 26.07,
+   "KO_pct": 1.0,
+   "EC_pct": 0.69,
+   "COG_pct": 0.27,
+   "Pfam_pct": 16.28,
+   "rRNA_16S": 154,
+   "rRNA_23S": 203,
+   "tRNA_per_Mbp": 12.706
+  },
+  "unb_2.0": {
+   "samples": 4,
+   "contigs": 43973,
+   "bp": 97772716,
+   "bp_pct_of_all": 8.69,
+   "bakta_CDS_per_Mbp": 1011.9,
+   "open_genes_per_Mbp": 1255.0,
+   "open_partial_pct": 54.67,
+   "bakta_vs_open_pct": 80.63,
+   "hypothetical_pct": 61.49,
+   "UniRef90_pct": 5.83,
+   "UniRef50_only_pct": 34.34,
+   "KO_pct": 1.64,
+   "EC_pct": 1.3,
+   "COG_pct": 0.36,
+   "Pfam_pct": 16.24,
+   "rRNA_16S": 23,
+   "rRNA_23S": 35,
+   "tRNA_per_Mbp": 13.572
+  },
+  "unb_2.5": {
+   "samples": 4,
+   "contigs": 70117,
+   "bp": 361619744,
+   "bp_pct_of_all": 32.13,
+   "bakta_CDS_per_Mbp": 962.0,
+   "open_genes_per_Mbp": 1065.8,
+   "open_partial_pct": 27.93,
+   "bakta_vs_open_pct": 90.27,
+   "hypothetical_pct": 50.27,
+   "UniRef90_pct": 9.27,
+   "UniRef50_only_pct": 42.47,
+   "KO_pct": 2.68,
+   "EC_pct": 2.24,
+   "COG_pct": 0.36,
+   "Pfam_pct": 14.44,
+   "rRNA_16S": 84,
+   "rRNA_23S": 62,
+   "tRNA_per_Mbp": 13.304
+  }
+ },
+ "only_in": {
+  "unb_1.0": {
+   "KO_only": 403,
+   "EC_only": 235,
+   "COG_only": 369,
+   "product_only": 10718,
+   "KO_only_null_mean": 1788.6,
+   "EC_only_null_mean": 1288.4,
+   "COG_only_null_mean": 424.6,
+   "product_only_null_mean": 22733.8
+  },
+  "unb_2.0": {
+   "KO_only": 146,
+   "EC_only": 91,
+   "COG_only": 129,
+   "product_only": 2941,
+   "KO_only_null_mean": 248.6,
+   "EC_only_null_mean": 164.2,
+   "COG_only_null_mean": 80.7,
+   "product_only_null_mean": 3445.5
+  },
+  "unb_2.5": {
+   "KO_only": 888,
+   "EC_only": 584,
+   "COG_only": 432,
+   "product_only": 15220,
+   "KO_only_null_mean": 0.0,
+   "EC_only_null_mean": 0.0,
+   "COG_only_null_mean": 0.0,
+   "product_only_null_mean": 0.0
+  }
+ }
+}
