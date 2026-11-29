@@ -105,6 +105,13 @@ its results. The decision is recorded in both `BRIEF.md` files (Update 2026-11-2
   - The FM side counts as 1 thread / 4 GB and is exempt from the FM shares.
 - **Pilots:** `assemble` (FM) and `assemble@poplar` are separate stage pilots. On poplar, only one *fresh* run (pulling its reads from KBase) at a time until one has finished; a resume from checkpoints does not count, so the first fresh run starts beside providencecreek.
 
+## Small residual (requested 2026-11-29 via the coordinating session)
+
+- A driver with fewer than 10 assemble / binner tasks pending or live (glue `SMALL_RESIDUAL`) reports nothing waiting to the gate. It keeps the slots it actually uses, but no longer stops the other driver from borrowing its idle FM / TF share.
+- Sitecov's KBase caps drop to the busy values 3/6/6 only while per-sample has ≥ 10 such tasks (`PS_BUSY_MIN` in `multisample_binning_2026/pipeline.py`). Otherwise sitecov uses the totals 12/20/15 minus per-sample's live jobs, and per-sample keeps first claim.
+- Trigger: re-opening per-sample's two below-floor samples had throttled sitecov back to 3/6/6.
+- GTDB-Tk scopes known to the gate since 2026-11-29 also include the small follow-up batches `gtdbtk-grow-assembly-belowfloor` and `gtdbtk-grow-metaspades`.
+
 ## No duplicated work (user-confirmed 2026-11-25)
 No task ever runs on KBase and on FM / TF / poplar at the same time, in either direction. `glue.py` enforces this for both drivers:
 1. **One live attempt per task, across all routes.**

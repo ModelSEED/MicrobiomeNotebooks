@@ -110,6 +110,13 @@ MIN_FREE_GB = 100                                      # free space in work/ bef
 BINNERS = ("metabat", "maxbin", "concoct")
 BINNER_LABEL = {"metabat": "metabat2", "maxbin": "maxbin2", "concoct": "concoct"}
 MIN_ASSEMBLY_BP = 10_000_000                           # "something broke" floor for a per-sample assembly
+# User decision 2026-11-29: per-sample floor exceptions. These two samples' MEGAHIT assemblies were rejected 3x against
+# the 10 Mbp floor; each one's best existing attempt (largest total size) is accepted as is (no re-assembly), against a
+# 1 Mbp floor for these two samples only. MAG quality is unchanged (same CheckM >= 50 / < 10 filter), but sample-level
+# representation is very poor: exclude or flag them in per-sample yield / completeness comparisons. Their MAGs are
+# classified in a separate GTDB-Tk batch (gtdbtk_belowfloor/) and listed in below_floor_mags.tsv. See README.md.
+FLOOR_EXCEPTIONS = {"NASQAN2011_239": {"ref": "276048/676/1", "size_bp": 3009843, "floor_bp": 1_000_000},
+                    "NASQAN2016_060": {"ref": "276048/1539/1", "size_bp": 9307794, "floor_bp": 1_000_000}}
 STALE_H = {"queued": 7 * 24, "running": 96}
 PILOT = ("dastool", "extract", "checkm")
 PILOT_SAMPLES = ("deadrun_2019_sw_WHONDRS-S19S_0006",   # small: 1 run, 13.0 Gbp
@@ -800,8 +807,47 @@ def launch_local_dastool(u, prm, wd):
     return p.pid
 
 
-def gtdbtk_stage(ledger, dry_run, planned, samples):
-    t = task(ledger, "gtdbtk", "ALL")
+def apply_floor_exceptions(ledger):
+    """FLOOR_EXCEPTIONS (user decision 2026-11-29): the failed assemble task takes the accepted attempt's output."""
+    for s, x in FLOOR_EXCEPTIONS.items():
+        t = task(ledger, "assemble", s)
+        if t["state"] == "done":
+            continue
+        t.update(state="done", output_ref=x["ref"], floor_exception={**x, "decided": "user decision 2026-11-29",
+                 "applied_utc": now(), "previous_state": t["state"]})
+        log(f"assemble:{s}: accepted {x['ref']} ({x['size_bp']} bp) under the per-sample floor exception "
+            f"({x['floor_bp']} bp; user decision 2026-11-29)")
+        for st in BINNERS + ("dastool", "extract", "checkm"):   # skipped while it had no assembly: run them now
+            d = ledger["tasks"].get(f"{st}:{s}")
+            if d and d["state"] == "empty" and d.get("reason") == "upstream ended without output" and not d["attempts"]:
+                d["state"] = "pending"
+                d.pop("reason", None)
+                d["unblocked_utc"] = now()
+
+
+def other_gtdbtk_running(own):
+    """Any GTDB-Tk run besides `own`: the known scopes, or a classify_wf process (never two GTDB-Tk runs at once)."""
+    for s in hybrid.G.GTDBTK_SCOPES + (SALTERNS_GTDBTK_SCOPE,):
+        if s != own and scope_state(f"{s}.scope") in SCOPE_RUNNING:
+            return s
+    ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout.splitlines()
+    for line in ps:
+        pid, _, args = line.strip().partition(" ")
+        argv = args.split()
+        exe = [os.path.basename(a) for a in argv[:2]]   # `gtdbtk ...` or `python .../gtdbtk ...`
+        if ("gtdbtk" in exe and "classify_wf" in argv) or (argv and os.path.basename(argv[0]) == "pplacer"):
+            cg = open(f"/proc/{pid}/cgroup").read() if os.path.exists(f"/proc/{pid}/cgroup") else ""
+            if f"{own}.scope" not in cg:
+                return f"pid {pid}"
+    return None
+
+
+def gtdbtk_stage(ledger, dry_run, planned, samples, unit="ALL", out_dir=GTDBTK_DIR, scope_name=GTDBTK_SCOPE,
+                 dest_name="gtdbtk"):
+    """GTDB-Tk over the selected MAGs of `samples`: 'ALL' (the main batch), or a small follow-up batch with its own
+    out_dir / scope / dest (2026-11-29: the below-floor samples)."""
+    GTDBTK_DIR, GTDBTK_SCOPE = out_dir, scope_name      # noqa: N806 (the body below predates the follow-up batches)
+    t = task(ledger, "gtdbtk", unit)
     ck = [f"checkm:{u['unit']}" for u in samples]       # every sample, not just those that have reached CheckM
     if t["state"] in ("done", "failed"):
         return
@@ -836,13 +882,21 @@ def gtdbtk_stage(ledger, dry_run, planned, samples):
             except OSError:
                 pass
         if rc == "0":
-            dest = os.path.join(HERE, "gtdbtk")
+            dest = os.path.join(HERE, dest_name)
             os.makedirs(dest, exist_ok=True)
             for f in ("gtdbtk.bac120.summary.tsv", "gtdbtk.ar53.summary.tsv"):
                 if os.path.exists(os.path.join(out, f)):
                     subprocess.run(["cp", os.path.join(out, f), dest])
+            if unit == "BELOW_FLOOR":                   # tag: MAGs from below-floor assemblies (2026-11-29)
+                with open(os.path.join(HERE, "below_floor_mags.tsv"), "w") as fh:
+                    fh.write("genome\tsample\tassembly_ref\tassembly_bp\tfloor_exception_bp\tbelow_floor_assembly\n")
+                    for line in open(a["batchfile"]).read().splitlines():
+                        g = line.split("\t")[1]
+                        smp = g.rsplit("__", 1)[-1]
+                        x = FLOOR_EXCEPTIONS[smp]
+                        fh.write(f"{g}\t{smp}\t{x['ref']}\t{x['size_bp']}\t{x['floor_bp']}\tTrue\n")
             t.update(state="done", output_ref=dest)
-            log(f"gtdbtk: done -> {dest}")
+            log(f"gtdbtk {unit}: done -> {dest}")
         else:
             t["state"] = "retry" if sum(map(counted, t["attempts"])) < 2 else "failed"
             log(f"gtdbtk: classify_wf exit {rc} (scope {running}, Result={result}) -> {t['state']}")
@@ -865,6 +919,12 @@ def gtdbtk_stage(ledger, dry_run, planned, samples):
     st = scope_state(scope)
     _, _, salt_g = salterns_load()                       # salterns has priority: never alongside its GTDB-Tk
     salt_scope = scope_state(f"{SALTERNS_GTDBTK_SCOPE}.scope")
+    other = other_gtdbtk_running(GTDBTK_SCOPE) if st not in SCOPE_RUNNING else None
+    if other:                                            # never two GTDB-Tk runs at once (2026-11-29)
+        if t.get("other_wait_logged") != other:
+            t["other_wait_logged"] = other
+            log(f"gtdbtk {unit}: {len(lines)} genomes ready; waiting for the other GTDB-Tk run ({other})")
+        return
     if st not in SCOPE_RUNNING and (salt_g not in ("done", "failed", "empty") or salt_scope in SCOPE_RUNNING):
         if t.get("salterns_wait_logged") != salt_g:
             t["salterns_wait_logged"] = salt_g
@@ -938,6 +998,8 @@ def pilot_gates(ledger, samples):
 
 def advance(kb, ledger, rows, through, dry_run=False):
     poll(kb, ledger, dry_run)
+    if not dry_run:
+        apply_floor_exceptions(ledger)
     hybrid.dedup(sys.modules[__name__], kb, ledger, dry_run)   # no duplicated work across routes (2026-11-25)
     if not dry_run:
         save_ledger(ledger)
@@ -970,6 +1032,10 @@ def advance(kb, ledger, rows, through, dry_run=False):
             continue                                     # mirrored above; never submitted by this driver
         if stage == "gtdbtk":
             gtdbtk_stage(ledger, dry_run, planned, samples)
+            if output_of(ledger, "gtdbtk", "ALL"):       # follow-up batch: the below-floor samples (2026-11-29)
+                gtdbtk_stage(ledger, dry_run, planned, [u for u in samples if u["unit"] in FLOOR_EXCEPTIONS],
+                             unit="BELOW_FLOOR", out_dir=GTDBTK_DIR + "_belowfloor",
+                             scope_name=GTDBTK_SCOPE + "-belowfloor", dest_name="gtdbtk_belowfloor")
             continue
         if stage == "trim":
             todo = run_units

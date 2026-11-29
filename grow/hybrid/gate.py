@@ -28,7 +28,8 @@ TOTAL_THREADS = 48
 TOTAL_MEM_GB = 160
 MEM_MARGIN_GB = 30
 MIN_FREE_GB = 100
-GTDBTK_SCOPES = ("gtdbtk-grow-assembly", "gtdbtk-grow-sitecov", "gtdbtk-salterns-reassembly")
+GTDBTK_SCOPES = ("gtdbtk-grow-assembly", "gtdbtk-grow-sitecov", "gtdbtk-salterns-reassembly",
+                 "gtdbtk-grow-assembly-belowfloor", "gtdbtk-grow-metaspades")   # small follow-up batches (2026-11-29)
 PRIORITY_DRIVER = "per-sample"
 WAITING_TTL_S = 2 * 3600
 TF_THREADS, TF_MEM_GB = 20, 50

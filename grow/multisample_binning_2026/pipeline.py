@@ -94,6 +94,7 @@ POOL = {"import": "njs", "trim": "bigmem", "assemble": "extreme", "assemble_mega
 POOL_CAP_BUSY = {"extreme": 3, "bigmem": 6, "njs": 6}  # while the per-sample run has assemble/binner work left
 POOL_CAP_TOTAL = {"extreme": 12, "bigmem": 20, "njs": 15}   # shared totals once it has cleared those stages
 PS_HEAVY = ("assemble", "metabat", "maxbin", "concoct")
+PS_BUSY_MIN = 10
 LOCAL_CAP_BUSY, LOCAL_CAP = 1, 2                       # DAS Tool workers: while the per-sample run has one live / after
 MIN_FREE_GB = 100                                      # free space in work/ before a local step starts
 BINNERS = ("metabat", "maxbin", "concoct")
@@ -118,7 +119,8 @@ COLLECT_TRANSIENT_MAX = 24                             # CheckM collections hit 
 LOCAL_STALE_H = 24
 CHECK_FAILURES_MAX = 24                                # completion checks that raise: re-polled for ~12 h, then rejected
 GTDBTK_SCOPE = "gtdbtk-grow-sitecov"
-OTHER_GTDBTK_SCOPES = ("gtdbtk-grow-assembly", "gtdbtk-salterns-reassembly")
+OTHER_GTDBTK_SCOPES = ("gtdbtk-grow-assembly", "gtdbtk-salterns-reassembly", "gtdbtk-grow-assembly-belowfloor",
+                       "gtdbtk-grow-metaspades")   # per-sample follow-up batches (2026-11-29)
 SCOPE_RUNNING = ("active", "activating", "deactivating", "reloading", "refreshing")
 SCOPE_ENDED = ("inactive", "failed")
 GTDBTK_BASE = os.path.expanduser("~/gtdbtk_kbase/grow_sitecov_2026")   # <base>/{sitecov,coassembly}
@@ -262,7 +264,11 @@ class PerSample:
         return self.term("assemble", sample), self.out("assemble", sample)
 
     def heavy_busy(self):
-        return any(t["stage"] in PS_HEAVY and t["state"] not in ("done", "empty", "failed") for t in self.tasks.values())
+        """Per-sample counts as busy (sitecov's KBase caps drop to 3/6/6) only while >= PS_BUSY_MIN of its assemble /
+        binner tasks are pending or live (2026-11-29: its 2 below-floor samples are not worth a throttle; sitecov
+        then gets the totals minus per-sample's live jobs, which keep first claim)."""
+        return sum(1 for t in self.tasks.values() if t["stage"] in PS_HEAVY
+                   and t["state"] not in ("done", "empty", "failed")) >= PS_BUSY_MIN
 
     def live(self):
         return Counter(POOL.get(a.get("variant", t["stage"]), "?") for t in self.tasks.values() for a in t["attempts"]

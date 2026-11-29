@@ -49,6 +49,8 @@ TF_STAGES = {"checkm": (8, 16), "extract": (8, 16),    # TF threads / GB for the
 TF_FM = {"maxbin": (1, 2), "concoct": (1, 2)}           # their FM part only fetches reads, ships them and polls: the
                                                         # mapping runs on TF too (FM is often loaded past its cores)
 BINNERS = ("metabat", "maxbin", "concoct")
+HEAVY_STAGES = ("assemble", "coassemble") + BINNERS
+SMALL_RESIDUAL = 10                  # user request 2026-11-29 (via the coordinating session)
 TF_FM_FOOTPRINT = (2, 8)                                # what such a step still uses on FM (fetch, extract, saves)            # MEGAHIT runs one at a time (memory)
 
 
@@ -362,8 +364,13 @@ class Cycle:
         return 7 * (t.get("lib_gz_gb") or 30)
 
     def finish(self):
+        # a small residual (< SMALL_RESIDUAL heavy tasks left, e.g. per-sample's 2 below-floor samples, 2026-11-29)
+        # reports nothing waiting: it keeps what it runs, but no longer stops the other driver borrowing its idle share
+        left = sum(1 for t in self.ledger["tasks"].values() if t["stage"] in HEAVY_STAGES
+                   and t["state"] not in ("done", "empty", "failed"))
+        n, n_tf = (0, 0) if left < SMALL_RESIDUAL else (self.waiting, self.waiting_tf)
         with G.Gate() as g:
-            g.waiting(self.driver, self.waiting, self.waiting_tf, self.waiting_poplar)
+            g.waiting(self.driver, n, n_tf, self.waiting_poplar)
         if self.waiting or self.waiting_poplar:
             self.P.log(f"hybrid: {self.waiting} local + {self.waiting_poplar} poplar steps ready but waiting: {self.reasons}")
 

@@ -119,6 +119,43 @@ The KBase queue waits reached 35–48 h, so the stalled work no longer goes to K
 - **Pilots:** each local stage first runs one step until it is `done`.
 - **CheckM:** local CheckM matched KBase's kb_Msuite exactly on 62 bins, on FM and on TF. The values are on each bin Assembly as metadata and in `<unit>.CheckM_local.report`.
 
+## Below-floor assemblies (user-confirmed 2026-11-29)
+
+- **Background:** two samples' MEGAHIT assemblies were rejected three times each (megahit, megahit_retry, megahit_default) against the 10 Mbp "something broke" floor.
+- **Decision (user, 2026-11-29, relayed by the coordinating session):** for these two samples only, accept each one's best existing attempt, i.e. the largest total size (no tie needed the N50). There was no re-assembly.
+- **The floor they pass is an explicit per-sample exception of 1 Mbp** (`FLOOR_EXCEPTIONS` in `pipeline.py`, applied by `apply_floor_exceptions`). Every other sample keeps the 10 Mbp floor.
+- **Chain:** they run the normal chain: MetaBAT2, MaxBin2, CONCOCT → DAS Tool → extract → CheckM (same ≥ 50 / < 10 selection) → GTDB-Tk.
+- **GTDB-Tk:** a separate small batch `gtdbtk:BELOW_FLOOR` (scope `gtdbtk-grow-assembly-belowfloor`, out `~/gtdbtk_kbase/grow_assembly_2026_belowfloor/`, summaries in `gtdbtk_belowfloor/`), never alongside another GTDB-Tk run.
+- **Tags:** when it finishes, the driver writes `below_floor_mags.tsv`, which tags every MAG from these samples `below_floor_assembly=True` for downstream filtering. Both samples also carry a note in the `notes` column of `manifest.tsv`.
+- **Sitecov:** NASQAN2011_239's sitecov unit (site group USGS_07374000_MississippiRiver) had been skipped only for lack of an assembly; it was re-opened. NASQAN2016_060 is in no site group.
+
+| | NASQAN2011_239 | NASQAN2016_060 |
+|---|---|---|
+| raw reads / bases (SRA) | 39.55 M spots, 11.94 Gbp (SRR30127083) | 36.22 M spots, 10.94 Gbp (SRR29999180) |
+| trimmed library (KBase) | 276048/176/1: 38.46 M pairs, 11.48 Gbp | 276048/352/1: 35.47 M pairs, 10.58 Gbp |
+| attempts (total bp) | v1 3,009,843 · v2 2,688,358 · v3 2,859,061 | v1 9,307,794 · v2 8,944,383 · v3 8,789,230 |
+| accepted | 276048/676/1 (v1) | 276048/1539/1 (v1) |
+| contigs (≥ 1 kb) / N50 / longest | 1,798 / 1,613 bp / 13.5 kb | 3,866 / 2,771 bp / 44.4 kb |
+| contigs ≥ 2.5 kb (MetaBAT2's minimum) | 182 (0.74 Mbp) | 941 (5.04 Mbp) |
+| median MEGAHIT k-mer coverage, contigs ≥ 2.5 kb | 122 | 83 |
+| reads mapping back (bowtie2 2.3.0, all pairs) | 4.26% (3.6% concordant pairs) | 16.12% (15.1% concordant pairs) |
+| phiX contigs in the assembly | none | none |
+
+- **Scale:** for comparison, the 131 passing per-sample assemblies span 25.2–1,268.8 Mbp, with a median of 283.0 Mbp. They yield a median of 11.7 Mbp assembled per Gbp of reads, against 0.26 (239) and 0.88 (060) here.
+- **Provenance of the numbers:** `below_floor/` (`fetch.py`, `asm_stats.py` → `asm_stats.json`, `map_reads.sh` → `map_*.bt2.log`, `passing_assembly_sizes.json`).
+
+**Why they are low (what the data show):**
+- Depth alone does not explain it. At 10.9–11.9 Gbp these samples are below the run's median (21.9 Gbp), but five shallower samples (8.4–9.5 Gbp) assembled normally, at 25–184 Mbp. phiX did not assemble into either assembly.
+- The assembled contigs are highly covered (median k-mer coverage 80–120 on contigs ≥ 2.5 kb). Yet only 4% (239) and 16% (060) of the reads map back.
+- So a handful of abundant genomes assembled, and the great majority of reads come from organisms covered too thinly to assemble. That is consistent with a very diverse or very even community at this depth, or with reads that assemble poorly for other reasons.
+- These data do not distinguish low biomass, contamination other than phiX, or library problems, so none of these is claimed.
+
+**Consequences:**
+- **MAG level:** quality is NOT lowered. The same CheckM ≥ 50 / < 10 filter applies, and a MAG from these samples is as trustworthy as any other.
+- **Sample level:** representation is very poor. Probably only the few most abundant genomes are recovered, possibly zero MAGs. 239 has only 0.74 Mbp in contigs ≥ 2.5 kb, which is less than one complete genome.
+- **What to do:** exclude or flag these two samples in any per-sample yield or community-completeness comparison, including `../multisample_binning_2026/comparison/per_sample_vs_sitecov.tsv`. `../multisample_binning_2026/compare.py` flags them (`below_floor_assembly`) and leaves them out of the pooled distributions.
+- **Downstream:** filter their MAGs with `below_floor_mags.tsv` or the `__NASQAN2011_239` / `__NASQAN2016_060` name suffix.
+
 ## Running
 
 ```bash
@@ -171,5 +208,12 @@ setsid nohup systemd-run --user --scope --unit=$U -p OOMPolicy=continue -p Manag
 - 2026-11-25 3:44 PM CST, no duplicated work (user decision 2026-11-25, relayed by the coordinating session; details in `../hybrid/README.md`, "No duplicated work"): one live attempt per task across KBase / FM / TF / poplar. A local start needs EE2's confirmed cancel. KBase (re)submits are blocked while anything is live. A dedup sweep runs every cycle (duplicates, EE2 orphans, jobs the ledger records as finished), and a pre-push check keeps the first of two competing outputs. A tested run on copies of both ledgers found nothing to fix, as did the coordinating session's audit at ~4 PM CST. The watcher was restarted by PID, scope `grow-assembly-watch-20261125t214430z`. Backups: `../hybrid/{glue,hw}.pre_dedup_20261125.py`, `pipeline.pre_dedup_20261125.py`.
 - 2026-11-25 4:04–4:07 PM CST, binners on every route (user decision 2026-11-25, relayed by the coordinating session; details in `../hybrid/README.md`, "Binners on TF"): no binner had run for hours. FM's share was taken by the FM MEGAHIT plus DAS Tool / extract, FM was overloaded by other users, and the binners had no other route. Each binner step now goes to FM within the share, then TF (MaxBin2 / CONCOCT, mapping included), else a KBase job (fallback queue, taken over while queued; never two routes). The first cycle submitted KBase binner jobs up to the pool caps (extreme 12 / bigmem 20, shared with its 12 KBase MEGAHITs). The first MaxBin2 TF pilot started at 4:07 PM CST. The watcher was restarted by PID, scope `grow-assembly-watch-20261125t220737z`. Backups: `../hybrid/{glue,hw}.pre_tfbin_20261125.py`.
 - 2026-11-29 1:06–1:09 PM CST, binner hold scope (requested by the coordinating session; this run is complete, so only the code and ledger changed): the MaxBin2 TF pilots (columbia_0074 here, NASQAN2015_150.sitecov) failed on Nov 25 at 5:38 PM CST: TF has no system `python`, and bowtie2 2.2.3's `bowtie2-build` is a `#!/usr/bin/env python` wrapper. The FM pilot check counted that TF failure as a failure of the whole stage, which also kept MaxBin2 off KBase, so sitecov sat at live 0 until this fix. Fixes: the TF MaxBin2 script appends `env_bt2/bin` to PATH (system perl stays first; tested on TF); a TF binner failure now holds only `<stage>@TF`; and a held or busy FM binner pilot holds only the FM route, so TF and KBase still take the stage. `pilot_cleared` was set on the failed TF attempts, and `hybrid_held.maxbin` was removed. Backups: `../hybrid/{glue,hw}.py.pre_holdscope_20261129`, `ledger.pre_holdscope_20261129.json`. Watcher scope `grow-assembly-watch-20261129t190849z`.
+- 2026-11-29 1:20–2:15 PM CST, below-floor assemblies and the deadrun metaSPAdes comparison (user decisions 2026-11-29, relayed by the coordinating session):
+  - **Below-floor:** NASQAN2011_239 and NASQAN2016_060 were accepted at their best rejected MEGAHIT attempt under a 1 Mbp per-sample floor exception (section "Below-floor assemblies"). Their binning chain started at 1:23 PM CST: CONCOCT finished locally by 1:34 PM; MaxBin2 and MetaBAT2 run on FM / TF / KBase. A separate GTDB-Tk batch `gtdbtk:BELOW_FLOOR` follows their CheckM.
+  - **deadrun:** the 11 superseded metaSPAdes MAGs were classified with GTDB-Tk in their own batch (`work/superseded_metaspades/gtdbtk_deadrun_metaspades/`, scope `gtdbtk-grow-metaspades`). They were compared with the 13 MEGAHIT MAGs in `work/superseded_metaspades/comparison/README.md`: 8 shared, 3 only metaSPAdes, 5 only MEGAHIT.
+  - **Code:** `FLOOR_EXCEPTIONS`, `apply_floor_exceptions`, a parameterised `gtdbtk_stage` with the follow-up batch, and `other_gtdbtk_running` (never two GTDB-Tk runs) are in `pipeline.py`. The new scopes were added to `../hybrid/gate.py` `GTDBTK_SCOPES`, and the `notes` column to `manifest.tsv` (`make_manifest.py`).
+  - **Watchers:** restarted by PID: `grow-assembly-watch-20261129t192345z`, then `-20261129t193447z` for the small-residual rule (`../hybrid/README.md`).
+  - **Backups:** `pipeline.pre_belowfloor_20261129.py`, `../hybrid/gate.py.pre_belowfloor_20261129`, `manifest.pre_notes_20261129.tsv`, `make_manifest.pre_notes_20261129.py`.
+  - **Handoff:** `../HANDOFF_grow-assembly.md`.
 - 2026-11-25 3:48 AM CST: the providencecreek_0007 local MEGAHIT (pilot, 32 threads, `-m` 99 GB) grew to 161 GB in its k-iteration step after 19.7 h, with 32 GB swap in use and FM MemAvailable at 3 GB. That is over the 160 GB limit, and systemd-oomd would have hit other users' jobs first (our scope is OOM-avoid), so it was stopped by hand (SIGTERM, rc 241, recorded as an intrinsic failure). The failed pilot holds the local assemble stage (no automatic retry). Its MEGAHIT checkpoints are kept in the attempt's `tmp/megahit_out` for a possible `--continue` on a machine with more memory (poplar).
   - Backups before the change: `pipeline.pre_hybrid_20261124.py` and `ledger.pre_hybrid_20261124.json`.

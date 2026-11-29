@@ -22,6 +22,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PS_CHECKM = os.path.normpath(os.path.join(HERE, "..", "assembly_binning_2026", "work", "checkm"))
 CHECKM = os.path.join(HERE, "work", "checkm")
 OUT = os.path.join(HERE, "comparison")
+# User decision 2026-11-29: per-sample assemblies accepted below the 10 Mbp floor (../assembly_binning_2026/README.md).
+# Their MAGs pass the same CheckM filter, but the samples are very poorly represented: flagged in the per-sample rows
+# and left out of the pooled distributions (per-sample and sitecov sides alike).
+BELOW_FLOOR = {"NASQAN2011_239", "NASQAN2016_060"}
 
 
 def mags(base, tag):
@@ -55,9 +59,11 @@ def main():
     for r in man:
         s = r["sample"]
         ps, sc = mags(PS_CHECKM, s), mags(CHECKM, f"{s}.sitecov")
-        sets["per-sample (67 grouped samples)"] += ps or []
-        sets["sitecov"] += sc or []
-        rows.append({"site_group": r["site_group"], "sample": s, "per_sample_mags": len(ps) if ps is not None else "NA",
+        if s not in BELOW_FLOOR:
+            sets["per-sample (67 grouped samples; below-floor samples excluded)"] += ps or []
+            sets["sitecov (below-floor samples excluded)"] += sc or []
+        rows.append({"site_group": r["site_group"], "sample": s, "below_floor_assembly": s in BELOW_FLOOR,
+                     "per_sample_mags": len(ps) if ps is not None else "NA",
                      "sitecov_mags": len(sc) if sc is not None else "NA",
                      "delta": (len(sc) - len(ps)) if ps is not None and sc is not None else "NA",
                      "per_sample_median_completeness": med(ps, "completeness"),
