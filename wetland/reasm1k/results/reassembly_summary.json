@@ -1,0 +1,30 @@
+{
+ "SRR10156758": {
+  "kbase_contigs": 2,
+  "kbase_bp": 4597,
+  "reasm_contigs": 154,
+  "reasm_bp": 192280,
+  "reasm_ge2kb_contigs": 2,
+  "reasm_ge2kb_bp": 4597,
+  "reasm_ge2kb_identical_pct_bp": 100.0,
+  "reasm_ge2kb_identical_or_contained_pct_bp": 100.0,
+  "kbase_bp_with_identical_reasm_contig_pct": 100.0,
+  "reasm_1to2kb_contigs": 152,
+  "reasm_1to2kb_bp": 187683,
+  "reasm_1to2kb_contained_in_kbase_pct_bp": 0.0,
+  "binned_contigs_pct": 0.0,
+  "binned_bp_pct": 0.0,
+  "binned_abund_pct": 0.0,
+  "unb_2.5_contigs_pct": 0.0,
+  "unb_2.5_bp_pct": 0.0,
+  "unb_2.5_abund_pct": 0.0,
+  "unb_2.0_contigs_pct": 1.3,
+  "unb_2.0_bp_pct": 2.39,
+  "unb_2.0_abund_pct": 3.0,
+  "unb_1.0_contigs_pct": 98.7,
+  "unb_1.0_bp_pct": 97.61,
+  "unb_1.0_abund_pct": 97.0,
+  "cov_ratio_1to2_vs_ge2.5": NaN,
+  "len_median_1to2": 1166
+ }
+}

@@ -13,7 +13,7 @@ import json, os, subprocess, sys
 import pandas as pd
 
 RE = os.path.expanduser("~/gtdbtk_kbase/reasm")
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "threshold")
+OUT = os.environ.get("REASM_OUT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "threshold")
 p = f"{OUT}/reassembly_reads.json"; summ = json.load(open(p)) if os.path.exists(p) else {}
 for run in sys.argv[1:]:
     for f in (f"{run}.contig_reads.tsv", f"{run}.reads_total"):

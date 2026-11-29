@@ -17,8 +17,15 @@ E=/scratch1/afreiburger/tools/bakta_1.11.4
 DB=/scratch/afreiburger/bakta_db_6.0_full
 TMP=/scratch/afreiburger/bakta_tmp_asm
 JOBS=${1:-6}; THREADS=${2:-16}
+# MODE=coding (default since 2026-11-29, per Andrew: "only coding now ... evaluate the non-coding later"): skip the
+# tRNA/tmRNA/rRNA/ncRNA/ncRNA-region/CRISPR searches, which took 82% of the run time (64 Mbp assembly: 4.3 of 5.2 h).
+# The 100 assemblies finished before the switch keep their full annotation (runs/<asm>/MODE absent = full).
+# Caveat for the later non-coding pass: in coding mode Bakta cannot drop CDS that overlap tRNA/rRNA genes, so a few
+# spurious CDS remain until the non-coding calls are merged in.
+MODE=${MODE:-coding}
+case "$MODE" in coding) SKIP="--skip-trna --skip-tmrna --skip-rrna --skip-ncrna --skip-ncrna-region --skip-crispr";; full) SKIP="";; *) echo "bad MODE"; exit 1;; esac
 cd "$B"; mkdir -p inputs runs logs "$TMP"
-export PATH=$E/bin:$PATH B DB TMP THREADS
+export PATH=$E/bin:$PATH B DB TMP THREADS MODE SKIP
 ev() { echo "[$(date '+%F %T')] $*" >> "$B/bakta_asm.events"; }
 [ "$(bakta --version 2>&1 | tail -1)" = "bakta 1.11.4" ] || { ev "FAIL wrong bakta"; exit 1; }
 exec 9> "$B/logs/driver.lock"; flock -n 9 || { echo "another driver is running"; exit 1; }
@@ -29,10 +36,10 @@ one() {
   local att=$(( $( [ -e "$out.FAILED" ] && grep -c '^attempt' "$out.FAILED" || echo 0) + 1 ))
   rm -rf "$out" "$out.tmp" "$TMP/$a"; mkdir -p "$TMP/$a"; t0=$(date +%s)
   bakta --db "$DB" --output "$out.tmp" --prefix "$a" --keep-contig-headers --meta --translation-table 11 \
-        --threads "$THREADS" --skip-plot --tmp-dir "$TMP/$a" "$f" > "$B/logs/$a.stdout" 2>&1
+        --threads "$THREADS" --skip-plot $SKIP --tmp-dir "$TMP/$a" "$f" > "$B/logs/$a.stdout" 2>&1
   rc=$?; rm -rf "$TMP/$a"
   if [ $rc -eq 0 ] && [ -s "$out.tmp/$a.tsv" ] && [ -s "$out.tmp/$a.json" ]; then
-    mv "$out.tmp" "$out" && echo "$(( $(date +%s) - t0 ))" > "$out/DONE"; rm -f "$out.FAILED"
+    mv "$out.tmp" "$out" && echo "$(( $(date +%s) - t0 ))" > "$out/DONE" && echo "$MODE" > "$out/MODE"; rm -f "$out.FAILED"
     echo "[$(date '+%F %T')] DONE $a $(( $(date +%s) - t0 ))s" >> "$B/bakta_asm.events"
   else
     { echo "attempt $att rc=$rc"; tail -5 "$B/logs/$a.stdout"; } >> "$out.FAILED"
@@ -40,7 +47,7 @@ one() {
   fi
 }
 export -f one
-ev "START jobs=$JOBS threads=$THREADS"
+ev "START jobs=$JOBS threads=$THREADS mode=$MODE"
 while :; do
   todo=$(for f in inputs/*.fna; do [ -e "$f" ] || continue; a=$(basename "$f" .fna); [ -e "runs/$a/DONE" ] && continue
          [ -e "runs/$a.FAILED" ] && [ "$(grep -c '^attempt' "runs/$a.FAILED")" -ge 2 ] && continue; echo "$B/$f"; done)

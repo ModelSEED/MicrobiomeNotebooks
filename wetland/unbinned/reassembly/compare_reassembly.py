@@ -24,7 +24,7 @@ import pandas as pd
 MM2 = os.path.expanduser("~/Documents/EmilyKin/meta/mag_gene_ab/tools/minimap2-2.28_x64-linux/minimap2")
 RE = os.path.expanduser("~/gtdbtk_kbase/reasm"); ASM = os.path.expanduser("~/gtdbtk_kbase/assemblies")
 MAGS = os.path.expanduser("~/gtdbtk_kbase/genomes")
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "threshold")
+OUT = os.environ.get("REASM_OUT") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "threshold")
 COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 band = lambda L: "unb_2.5" if L >= 2500 else "unb_2.0" if L >= 2000 else "unb_1.0" if L >= 1000 else "short"
 

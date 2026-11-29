@@ -1,0 +1,139 @@
+{
+ "params": {
+  "minimap2": "2.28 -x asm20 -c -N 200 -p 0.5",
+  "identity_min": 0.95,
+  "af_min": [
+   0.5,
+   0.8
+  ],
+  "tie": 0.01,
+  "seed": 20261125,
+  "assemblies": 20,
+  "gt_mags": 300,
+  "gt_per_band": 10
+ },
+ "ground_truth": {},
+ "real": {
+  "af50|1.0-2.0": {
+   "contigs": {
+    "same_sample": 2.96,
+    "cross_sample": 12.73,
+    "ambiguous": 2.62,
+    "none": 81.69
+   },
+   "bp": {
+    "same_sample": 3.09,
+    "cross_sample": 12.84,
+    "ambiguous": 2.65,
+    "none": 81.41
+   },
+   "abund": {
+    "same_sample": 8.3,
+    "cross_sample": 12.99,
+    "ambiguous": 3.25,
+    "none": 75.46
+   }
+  },
+  "af50|2.0-2.5": {
+   "contigs": {
+    "same_sample": 5.63,
+    "cross_sample": 14.04,
+    "ambiguous": 2.84,
+    "none": 77.49
+   },
+   "bp": {
+    "same_sample": 5.66,
+    "cross_sample": 14.03,
+    "ambiguous": 2.85,
+    "none": 77.46
+   },
+   "abund": {
+    "same_sample": 12.64,
+    "cross_sample": 14.65,
+    "ambiguous": 3.48,
+    "none": 69.24
+   }
+  },
+  "af50|ge2.5": {
+   "contigs": {
+    "same_sample": 3.0,
+    "cross_sample": 17.83,
+    "ambiguous": 2.31,
+    "none": 76.86
+   },
+   "bp": {
+    "same_sample": 2.8,
+    "cross_sample": 18.59,
+    "ambiguous": 1.74,
+    "none": 76.88
+   },
+   "abund": {
+    "same_sample": 5.75,
+    "cross_sample": 18.85,
+    "ambiguous": 1.91,
+    "none": 73.5
+   }
+  },
+  "af80|1.0-2.0": {
+   "contigs": {
+    "same_sample": 2.57,
+    "cross_sample": 10.96,
+    "ambiguous": 2.42,
+    "none": 84.05
+   },
+   "bp": {
+    "same_sample": 2.68,
+    "cross_sample": 11.02,
+    "ambiguous": 2.45,
+    "none": 83.85
+   },
+   "abund": {
+    "same_sample": 7.38,
+    "cross_sample": 11.17,
+    "ambiguous": 2.99,
+    "none": 78.45
+   }
+  },
+  "af80|2.0-2.5": {
+   "contigs": {
+    "same_sample": 4.83,
+    "cross_sample": 11.46,
+    "ambiguous": 2.63,
+    "none": 81.07
+   },
+   "bp": {
+    "same_sample": 4.86,
+    "cross_sample": 11.46,
+    "ambiguous": 2.64,
+    "none": 81.04
+   },
+   "abund": {
+    "same_sample": 11.39,
+    "cross_sample": 11.78,
+    "ambiguous": 3.11,
+    "none": 73.72
+   }
+  },
+  "af80|ge2.5": {
+   "contigs": {
+    "same_sample": 2.29,
+    "cross_sample": 13.33,
+    "ambiguous": 2.03,
+    "none": 82.35
+   },
+   "bp": {
+    "same_sample": 2.05,
+    "cross_sample": 13.29,
+    "ambiguous": 1.51,
+    "none": 83.15
+   },
+   "abund": {
+    "same_sample": 3.95,
+    "cross_sample": 12.72,
+    "ambiguous": 1.55,
+    "none": 81.78
+   }
+  }
+ },
+ "ground_truth_by_length": {}
+}

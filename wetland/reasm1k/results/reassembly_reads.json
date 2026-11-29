@@ -1,0 +1,13 @@
+{
+ "SRR10156758": {
+  "reads_total": 5740014,
+  "reads_mapped_pct": 12.37,
+  "unb_2.0_reads_pct": 0.01,
+  "unb_2.0_depth_rel_binned": NaN,
+  "unb_1.0_reads_pct": 12.37,
+  "unb_1.0_depth_rel_binned": NaN,
+  "unmapped_pct": 87.63,
+  "kbase_2kb_floor_reads_pct": 0.01,
+  "gain_from_1kb_floor_reads_pct": 12.37
+ }
+}

@@ -13,6 +13,14 @@ create a synthetic genome and prGEM for it.
   the assemblies hold no contig under 2 kb; every MAG contig is >= 2,500 bp. Contigs of 2.0-2.5 kb are in the
   assemblies but never binnable. Contigs of 1-2 kb exist only in re-assemblies with a 1 kb floor. The threshold
   sensitivity test (`threshold_*.py`, `reassembly/`) decides whether the pipeline should use them.
+- **Standard since 2026-11-29 (Andrew): 1 kb floor for all read processing.** In the 4 pilot samples the 1 kb
+  re-assembly reproduced the KBase assembly exactly (contigs >= 2 kb 99.84-99.98% identical) and raised the reads on
+  assembled contigs by 12-20 points (30.0->42.1, 29.1->41.4, 38.3->58.6, 59.6->73.9%). All 781 samples are
+  re-assembled with `--min-contig-len 1000` (`reasm1k/`), their reads mapped to that assembly, and the 1-2 kb contigs
+  annotated with Bakta (coding mode). The unbinned set is therefore every contig >= 1 kb that is in no MAG of its
+  sample. The MAGs do not change: binning used contigs >= 2.5 kb, which the 1 kb assemblies reproduce.
+- **Abundance source: read mapping** (reads per contig, minimap2 -x sr), not MEGAHIT k-mer coverage. `multi=` depends
+  on the k at which a contig was finished and is biased against short contigs.
 - **Reference framework:** the 13,164 MAGs, their census species clusters and the 1,206 annotated representatives.
 
 ## Identification (Andrew's choice: match to our MAGs first)
@@ -40,4 +48,4 @@ create a synthetic genome and prGEM for it.
 
 ## Open details (to settle on the first samples)
 - The match thresholds (contig length for skani vs protein vote; identity and vote share).
-- The abundance source: read mapping (CoverM or sylph on the sample's reads) vs MEGAHIT k-mer coverage.
+- (settled 2026-11-29: abundance from read mapping to the 1 kb assemblies)
