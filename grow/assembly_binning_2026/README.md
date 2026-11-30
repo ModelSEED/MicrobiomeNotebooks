@@ -144,6 +144,19 @@ The KBase queue waits reached 35–48 h, so the stalled work no longer goes to K
 - **Scale:** for comparison, the 131 passing per-sample assemblies span 25.2–1,268.8 Mbp, with a median of 283.0 Mbp. They yield a median of 11.7 Mbp assembled per Gbp of reads, against 0.26 (239) and 0.88 (060) here.
 - **Provenance of the numbers:** `below_floor/` (`fetch.py`, `asm_stats.py` → `asm_stats.json`, `map_reads.sh` → `map_*.bt2.log`, `passing_assembly_sizes.json`).
 
+**Result (2026-11-30, 6:47 AM CST):** 4 MAGs pass CheckM ≥ 50 / < 10, all MaxBin2 bins selected by DAS Tool. They are classified in `gtdbtk_belowfloor/` and tagged in `below_floor_mags.tsv`.
+
+| MAG | completeness / contamination | size / contigs / N50 | GTDB R232 |
+|---|---|---|---|
+| maxbin2.Bin.001__NASQAN2011_239 | 78.3 / 2.4 | 0.93 Mbp / 338 / 3.3 kb | Fontibacterium commune (Pelagibacteraceae) |
+| maxbin2.Bin.002__NASQAN2016_060 | 95.0 / 9.7 | 1.01 Mbp / 183 / 8.1 kb | Fontibacterium commune |
+| maxbin2.Bin.004__NASQAN2016_060 | 90.4 / 5.9 | 1.79 Mbp / 364 / 7.3 kb | BACL27 sp030827545 (Ilumatobacteraceae) |
+| maxbin2.Bin.005__NASQAN2016_060 | 67.4 / 9.7 | 1.28 Mbp / 684 / 1.9 kb | Fontibacterium sp000371865 |
+
+- 239's single MAG holds 0.93 Mbp of its 3.01 Mbp assembly; 060's three MAGs hold 4.08 of 9.31 Mbp.
+- Two of the four sit just under the 10% contamination cut (9.7), so they pass narrowly.
+- All are small streamlined freshwater taxa (SAR11-like Pelagibacterales, an acI-like Acidimicrobiales), which fits "a few abundant genomes assembled".
+
 **Why they are low (what the data show):**
 - Depth alone does not explain it. At 10.9–11.9 Gbp these samples are below the run's median (21.9 Gbp), but five shallower samples (8.4–9.5 Gbp) assembled normally, at 25–184 Mbp. phiX did not assemble into either assembly.
 - The assembled contigs are highly covered (median k-mer coverage 80–120 on contigs ≥ 2.5 kb). Yet only 4% (239) and 16% (060) of the reads map back.
@@ -215,5 +228,6 @@ setsid nohup systemd-run --user --scope --unit=$U -p OOMPolicy=continue -p Manag
   - **Watchers:** restarted by PID: `grow-assembly-watch-20261129t192345z`, then `-20261129t193447z` for the small-residual rule (`../hybrid/README.md`).
   - **Backups:** `pipeline.pre_belowfloor_20261129.py`, `../hybrid/gate.py.pre_belowfloor_20261129`, `manifest.pre_notes_20261129.tsv`, `make_manifest.pre_notes_20261129.py`.
   - **Handoff:** `../HANDOFF_grow-assembly.md`.
+- 2026-11-30 6:45–6:48 AM CST, below-floor GTDB-Tk unblocked: `gtdbtk:BELOW_FLOOR` had waited since 4:35 PM CST on 11-29 for a "salterns GTDB-Tk" that had long finished. `SALTERNS_LEDGER` still pointed at `../../salterns/reassembly_2026/ledger.json`, which went away when salterns moved to `~/Documents/salterns` on 11-29; an unreadable ledger reads as "unknown", i.e. busy. The path now prefers `~/Documents/salterns/reassembly_2026/ledger.json` (old path as fallback). The wait was logged only once, so the GTDB-Tk wait lines (salterns and other GTDB-Tk) now repeat every 6 h, and an unreadable ledger is named with its path. The batch ran in 36 s (4 MAGs, exit 0); results are in "Below-floor assemblies". Watcher restarted by PID: `grow-assembly-watch-20261130t124722z`. Backup: `pipeline.pre_salternspath_20261130.py`. Per-sample is now complete (gtdbtk done=2).
 - 2026-11-25 3:48 AM CST: the providencecreek_0007 local MEGAHIT (pilot, 32 threads, `-m` 99 GB) grew to 161 GB in its k-iteration step after 19.7 h, with 32 GB swap in use and FM MemAvailable at 3 GB. That is over the 160 GB limit, and systemd-oomd would have hit other users' jobs first (our scope is OOM-avoid), so it was stopped by hand (SIGTERM, rc 241, recorded as an intrinsic failure). The failed pilot holds the local assemble stage (no automatic retry). Its MEGAHIT checkpoints are kept in the attempt's `tmp/megahit_out` for a possible `--continue` on a machine with more memory (poplar).
   - Backups before the change: `pipeline.pre_hybrid_20261124.py` and `ledger.pre_hybrid_20261124.json`.

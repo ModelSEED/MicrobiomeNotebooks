@@ -80,7 +80,10 @@ READS_WS_NAME = "freiburgermsu:narrative_1794152940209"   # ws 275929: the impor
 MANIFEST = os.path.join(HERE, "manifest.tsv")
 LEDGER = os.path.join(HERE, "ledger.json")
 IMPORT_LEDGER = os.path.normpath(os.path.join(HERE, "..", "raw_metagenomes_sra", "kbase_import_ledger.json"))  # READ ONLY
-SALTERNS_LEDGER = os.path.normpath(os.path.join(HERE, "..", "..", "salterns", "reassembly_2026", "ledger.json"))  # READ ONLY
+SALTERNS_LEDGER = next((x for x in (os.path.expanduser("~/Documents/salterns/reassembly_2026/ledger.json"),  # READ ONLY;
+                                     os.path.normpath(os.path.join(HERE, "..", "..", "salterns", "reassembly_2026",
+                                                                   "ledger.json")))  # salterns moved to ~/Documents/salterns
+                        if os.path.exists(x)), "")                               # on 2026-11-29 (own repo)
 MAX_TRIES = 3
 SPADES_TRIES_BEFORE_MEGAHIT = 2
 HARD_CAP_ATTEMPTS = 6                                  # repeated cancels cannot loop forever
@@ -921,14 +924,20 @@ def gtdbtk_stage(ledger, dry_run, planned, samples, unit="ALL", out_dir=GTDBTK_D
     salt_scope = scope_state(f"{SALTERNS_GTDBTK_SCOPE}.scope")
     other = other_gtdbtk_running(GTDBTK_SCOPE) if st not in SCOPE_RUNNING else None
     if other:                                            # never two GTDB-Tk runs at once (2026-11-29)
-        if t.get("other_wait_logged") != other:
-            t["other_wait_logged"] = other
+        last = t.get("other_wait_utc")
+        if (t.get("other_wait_logged") != other or not last
+                or (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() >= 6 * 3600):
+            t["other_wait_logged"], t["other_wait_utc"] = other, now()
             log(f"gtdbtk {unit}: {len(lines)} genomes ready; waiting for the other GTDB-Tk run ({other})")
         return
     if st not in SCOPE_RUNNING and (salt_g not in ("done", "failed", "empty") or salt_scope in SCOPE_RUNNING):
-        if t.get("salterns_wait_logged") != salt_g:
-            t["salterns_wait_logged"] = salt_g
-            log(f"gtdbtk: {len(lines)} genomes ready; waiting for the salterns GTDB-Tk (ledger {salt_g}, scope "
+        last = t.get("salterns_wait_utc")                # repeat every 6 h, so a stuck wait stays visible (2026-11-30)
+        if (t.get("salterns_wait_logged") != salt_g or not last
+                or (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() >= 6 * 3600):
+            t["salterns_wait_logged"], t["salterns_wait_utc"] = salt_g, now()
+            why = (f"salterns ledger unreadable at {SALTERNS_LEDGER or '(no candidate path exists)'}"
+                   if salt_g == "unknown" else f"ledger {salt_g}")
+            log(f"gtdbtk {unit}: {len(lines)} genomes ready; waiting for the salterns GTDB-Tk ({why}, scope "
                 f"{salt_scope or '?'})")
         return
     if st not in SCOPE_RUNNING and free_gb(GTDBTK_DIR if os.path.isdir(GTDBTK_DIR) else WORK) < MIN_FREE_GB:

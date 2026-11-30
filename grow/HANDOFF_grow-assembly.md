@@ -27,6 +27,7 @@ This note is for the session that continues this work from the "MicrobiomeNotebo
   - Output: `~/gtdbtk_kbase/grow_assembly_2026_belowfloor/` (scope `gtdbtk-grow-assembly-belowfloor`), with summaries copied to `assembly_binning_2026/gtdbtk_belowfloor/`.
   - When it finishes, the driver writes `assembly_binning_2026/below_floor_mags.tsv`, which tags each of those MAGs `below_floor_assembly=True`. A sample may yield zero MAGs (then the task ends `empty`).
   - ETA: this evening or tonight.
+- **Update 2026-11-30, 6:47 AM CST:** done. It had stalled on a stale salterns ledger path (salterns moved to `~/Documents/salterns`); fixed in `pipeline.py`. 4 MAGs (1 from 239, 3 from 060), listed in the README section and `below_floor_mags.tsv`. Per-sample is complete.
 
 **Sitecov (`multisample_binning_2026/`, ws 277632).** Merge, co-assembly, MetaBAT2 and CONCOCT are done (74 each).
 - **MaxBin2:** 14 live, 59 pending.
@@ -47,7 +48,7 @@ This note is for the session that continues this work from the "MicrobiomeNotebo
 
 | driver | scope | python PID (2026-11-29) | log |
 |---|---|---|---|
-| per-sample | `grow-assembly-watch-20261129t193447z` | 2942028 | `assembly_binning_2026/watch.log` |
+| per-sample | `grow-assembly-watch-20261130t124722z` (since 11-30) | `pgrep` as below, cwd `assembly_binning_2026` | `assembly_binning_2026/watch.log` |
 | sitecov | `grow-sitecov-watch-20261129t193951z` | `pgrep -f '[p]ipeline.py watch'` with cwd `multisample_binning_2026` | `multisample_binning_2026/watch.log` |
 
 - Each cycle is 30 min (`watch --through gtdbtk --interval 1800`).
@@ -101,7 +102,7 @@ This note is for the session that continues this work from the "MicrobiomeNotebo
    - FM pilot NASQAN2015_150: once it is `done`, FM fans out.
    - TF re-pilot NASQAN2016_159: once it is `done`, `maxbin@TF` is set and TF fans out. If it fails again, look at `work/hybrid/maxbin/<unit>/attempt*/worker.log` and `maxbin.log`.
    - The same applies to per-sample's TF MaxBin2 for NASQAN2011_239.
-2. **Below-floor samples:** DAS Tool → extract → CheckM → `gtdbtk:BELOW_FLOOR` → `below_floor_mags.tsv`. Then add the MAG counts to the README's below-floor section.
+2. ~~Below-floor samples~~: done 11-30 (4 MAGs; README updated).
 3. **Sitecov extract / CheckM pilots** (first one of each runs alone), then the sitecov and co-assembly GTDB-Tk batches.
 4. **Final comparison:** `compare.py` once sitecov CheckM is collected; the co-assembly vs sitecov union.
 
