@@ -1,0 +1,68 @@
+{
+ "run": "SRR8556606",
+ "cost_A": {
+  "wall_s": 16468,
+  "cpu_s": 160340,
+  "max_rss_gb": 9.4
+ },
+ "cost_B": {
+  "wall_s": 11024,
+  "cpu_s": 104112,
+  "max_rss_gb": 7.2,
+  "steps": {
+   "map": {
+    "wall_s": 1442,
+    "cpu_s": 15369,
+    "max_rss_gb": 2.0
+   },
+   "filter": {
+    "wall_s": 259,
+    "cpu_s": 252,
+    "max_rss_gb": 2.6
+   },
+   "megahit": {
+    "wall_s": 9323,
+    "cpu_s": 88491,
+    "max_rss_gb": 7.2
+   }
+  }
+ },
+ "B_wall_vs_A_pct": 66.9,
+ "B_cpu_vs_A_pct": 64.9,
+ "pairs": {
+  "pairs": 30684969,
+  "pairs_both_mapped": 18941040,
+  "pairs_kept": 11743929,
+  "kept_pct": 38.27
+ },
+ "A": {
+  "contigs": 111653,
+  "bp": 288681077,
+  "target_lt2kb_contigs": 74927,
+  "target_bp": 101357969
+ },
+ "B": {
+  "contigs": 65214,
+  "bp": 90373863,
+  "redundant_with_kbase_contigs": 0,
+  "redundant_bp": 0,
+  "new_contigs": 65214,
+  "new_bp": 90373863,
+  "new_contigs_ge2kb": 2832,
+  "new_bp_overlapping_a_kbase_end": 705664
+ },
+ "recovery": {
+  "target_bp_covered_pct": 75.23,
+  "target_contigs_ge95pct_covered_pct": 63.7
+ },
+ "reads_on_contigs_pct": {
+  "kbase": 65.53,
+  "A_full": 73.86,
+  "kbase_plus_B": 74.31
+ },
+ "read_gain_over_kbase": {
+  "A_full_points": 8.33,
+  "B_points": 8.78,
+  "B_share_of_A_gain_pct": 105.4
+ }
+}

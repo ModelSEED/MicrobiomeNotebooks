@@ -38,6 +38,27 @@ all read processing uses this 1 kb assembly. The driver is `reasm1k/reasm1k_driv
   file and checked by md5. They are deleted once the sample is finished. `reasm1k/collect_reasm1k.sh` collects
   results on the workstation.
 
+### 1.3 Shortcut tested and rejected: assembling only the unexplained reads
+
+Tested 2026-12-01 (`reasm1k/shortcut_test/`) on SRR19116067 and SRR8556606. The shortcut maps all reads to the KBase
+assembly, keeps every pair with at least one unmapped mate, and assembles only those pairs with the same MEGAHIT
+parameters. It was compared with the full re-assembly on the same host and thread count.
+
+| | SRR19116067 | SRR8556606 |
+|---|---|---|
+| Read pairs assembled by the shortcut | 71% | 38% |
+| CPU time, shortcut vs full | 79% | 65% |
+| Read gain over KBase, shortcut as share of full | 104% | 105% |
+| Full method's 1–2 kb sequence reproduced | 76% of bp | 75% of bp |
+
+- **What worked.** The shortcut captured as many reads as the full re-assembly, and no contig duplicated KBase.
+- **Why it was rejected.** It saved little CPU even with a small input. MEGAHIT's cost is driven by distinct k-mers
+  from low-coverage reads, and those stay in the input. In the finished samples a median of only 18% of reads lie on
+  KBase contigs, so the projected overall saving was 10–20%, about 3–5 days.
+- **What it would cost.** The 1 kb assembly would no longer be an exact superset of the KBase assembly, and the
+  samples would be processed by two different methods.
+- **Decision (Andrew, 2026-12-01).** "The shortcut does not seem worth it"; the full re-assembly is kept.
+
 ## 2. Contig-length threshold: why 1 kb
 
 The test compared three floors: 2.5 kb (the binning floor), 2 kb (the KBase floor) and 1 kb. It is in
