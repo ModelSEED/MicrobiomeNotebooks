@@ -25,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "wetland_brief_panels_2026-12.pptx")
 FD = json.load(open(os.path.join(HERE, "figure_data.json")))
 CE, AN, PI, FL, AS, GE, SC, PR = (FD[k] for k in ("census", "annotation", "pilots", "floor", "assign", "genes", "shortcut", "progress"))
+ID = FD["identification"]
 
 # ------------------------------------------------ palette and type (prFBA make_deck.py)
 INK = RGBColor(0x10, 0x29, 0x2E)
@@ -358,6 +359,44 @@ def s_identity(prs):
                    "The same search repeated through KBDL agreed on 19,126 of 19,131 pairs.")
 
 
+def s_novel_families(prs):
+    tf = list(ID["top_families"].items())
+    ph = ID["novel_only_phyla_top"]; ph1, ph2 = list(ph.items())[:2]
+    fig_slide(prs, head="What only the novel-genome database could name",
+              sub=f"The {ID['novel_only']:,} MAGs with no GTDB R232 species that match a species in novel_all_representatives, by GTDB family (top 20 of {ID['novel_only_families']})",
+              fig="F_novel_families.png", alt="Bar chart of the families of MAGs identified only by the novel-genome database",
+              cards=((f"{ID['novel_only_families']} families", f"spread the {ID['novel_only']:,} MAGs: no single lineage dominates; the largest, {tf[0][0]}, has {tf[0][1][0]}", TEAL),
+                     (f"{tf[8][1][0]} of {tf[8][1][1]}", f"{tf[8][0]} MAGs get a species only here; also {tf[9][1][0]} of {tf[9][1][1]} Methanotrichaceae (acetoclastic methanogens)", TEAL),
+                     (f"{ID['novel_only_by_habitat']['Peatlands']:,}", f"of them are from peatlands, {ID['novel_only_by_habitat']['Wetlands']} wetlands, {ID['novel_only_by_habitat']['Permafrost regions']} permafrost; {ID['novel_only_new_genus']} sit in genera GTDB cannot name", AMBER_TXT)),
+              foot="census/outputs/mag_census.tsv (novel_all_representatives_species_hit, cluster_source, r232_classification)  ·  family = GTDB-Tk R232 lineage",
+              text="These are the MAGs that the novel-genome database identifies and GTDB R232 does not: skani ANI of at least 95 % "
+                   "over at least 50 % aligned fraction to a genome in novel_all_representatives (SPIRE and MGnify MAGs, AllTheBacteria "
+                   "and BV-BRC isolates), with no R232 species. The family is the GTDB-Tk R232 lineage of the MAG, which places it "
+                   "even when no species is named. The 1,192 MAGs spread over 233 families; the number beside each bar is the "
+                   "family's share of all census MAGs in it. Some lineages depend heavily on the database: UBA8401 gets a species for "
+                   "21 of its 25 MAGs only here, and Methanotrichaceae, the acetoclastic methanogens central to peat methane, 19 of 38. "
+                   f"By phylum the largest groups are {ph1[0]} ({ph1[1]}) and {ph2[0]} ({ph2[1]}).")
+
+
+def s_unidentified(prs):
+    d, h = ID["unidentified_depth"], ID["unidentified_by_habitat"]
+    deep = d["family"] + d["order"] + d["class"] + d["phylum"]
+    fig_slide(prs, head=f"{ID['unidentified']:,} MAGs match no species in any database",
+              sub="No species in GTDB R232, the novel-genome database (all representatives or HQ isolates) or GTDB r220; panel a: the first rank GTDB-Tk cannot name",
+              fig="F_unidentified.png", alt="Bars of the novelty depth of unidentified MAGs, and their share per habitat",
+              cards=((f"{ID['unidentified']:,}", f"MAGs ({ID['unidentified'] / CE['mags'] * 100:.0f} %) unidentified at species level; {ID['unidentified_hq']:,} of them high quality", AMBER_TXT),
+                     (f"{d['genus']:,} + {deep}", f"are new genera, and {deep} new families or deeper ({d['phylum']} new phyla); {d['species']:,} are new species in known genera", TEAL),
+                     (f"{h['Wetlands'][0] / h['Wetlands'][1] * 100:.0f} %", f"of wetland MAGs are unidentified, against {h['Peatlands'][0] / h['Peatlands'][1] * 100:.0f} % (peat) and {h['Permafrost regions'][0] / h['Permafrost regions'][1] * 100:.0f} % (permafrost)", TEAL)),
+              foot="census/outputs/mag_census.tsv  ·  first_unnamed_rank from GTDB-Tk R232  ·  5,314 without an R232 or novel-database species, 48 of which match only GTDB r220",
+              text=f"A MAG counts as unidentified when no species-level match exists in any database searched: GTDB R232 (GTDB-Tk), "
+                   f"the novel-genome database (all 78,132 representatives, and the HQ isolate set), and GTDB r220 used by the original "
+                   f"handoff. That leaves {ID['unidentified']:,} MAGs; the scope report's 5,314 counts only R232 and the novel database, "
+                   f"and 48 of those match an r220 species that R232 no longer carries. Most are new species in named genera "
+                   f"({d['species']:,}); {d['genus']} sit in unnamed genera and {deep} are new at family level or deeper, including "
+                   f"{d['phylum']} candidate new phyla. They spread across {ID['unidentified_families']} named families, led by "
+                   "Acidobacteriaceae and Steroidobacteraceae. Wetland MAGs are the least characterised: about half match nothing.")
+
+
 def s_annotation(prs):
     s = blank(prs)
     background(s, PAPER)
@@ -584,7 +623,7 @@ def s_summary(prs):
 def main():
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
-    for fn in (s_cover, s_system, s_pipeline, s_scope, s_quality, s_identity, s_annotation, s_reads, s_floor, s_assign,
+    for fn in (s_cover, s_system, s_pipeline, s_scope, s_quality, s_identity, s_novel_families, s_unidentified, s_annotation, s_reads, s_floor, s_assign,
                s_genes, s_edge, s_shortcut, s_status, s_models_now, s_models_plan, s_open, s_summary):
         fn(prs)
     prs.core_properties.title = "Wetland metagenomes: status, 2 December 2026"

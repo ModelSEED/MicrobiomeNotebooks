@@ -29,6 +29,101 @@
   },
   "countries": 16
  },
+ "identification": {
+  "novel_only": 1192,
+  "novel_only_families": 233,
+  "novel_any": 2837,
+  "top_families": {
+   "UBA11358": [
+    64,
+    232
+   ],
+   "Steroidobacteraceae": [
+    52,
+    304
+   ],
+   "Acidobacteriaceae": [
+    50,
+    553
+   ],
+   "RAAP-2": [
+    43,
+    520
+   ],
+   "Acetobacteraceae": [
+    35,
+    148
+   ],
+   "Vulcanimicrobiaceae": [
+    28,
+    113
+   ],
+   "Bryobacteraceae": [
+    26,
+    285
+   ],
+   "Opitutaceae": [
+    22,
+    148
+   ],
+   "UBA8401": [
+    21,
+    25
+   ],
+   "Methanotrichaceae": [
+    19,
+    38
+   ]
+  },
+  "novel_only_by_habitat": {
+   "Peatlands": 834,
+   "Wetlands": 316,
+   "Permafrost regions": 42
+  },
+  "novel_only_new_genus": 78,
+  "novel_only_phyla_top": {
+   "Pseudomonadota": 230,
+   "Acidobacteriota": 137,
+   "Actinomycetota": 127,
+   "Verrucomicrobiota": 125,
+   "Bacteroidota": 103
+  },
+  "no_species_r232_or_novel": 5314,
+  "r220_only": 48,
+  "unidentified": 5266,
+  "unidentified_depth": {
+   "species": 4486,
+   "genus": 677,
+   "family": 67,
+   "order": 23,
+   "class": 7,
+   "phylum": 6
+  },
+  "unidentified_by_habitat": {
+   "Peatlands": [
+    2182,
+    6980
+   ],
+   "Wetlands": [
+    2867,
+    5534
+   ],
+   "Permafrost regions": [
+    217,
+    650
+   ]
+  },
+  "unidentified_families": 840,
+  "unidentified_hq": 1407,
+  "unidentified_top_families": {
+   "Acidobacteriaceae": 162,
+   "Steroidobacteraceae": 123,
+   "RAAP-2": 109,
+   "(unnamed)": 103,
+   "Acetobacteraceae": 89,
+   "UBA11358": 74
+  }
+ },
  "annotation": {
   "reps": 1206,
   "bakta_cds": 3925755,
@@ -80,16 +175,16 @@
   }
  },
  "floor": {
-  "samples": 217,
+  "samples": 221,
   "gain_median": 10.7,
   "gain_iqr": [
    7.1,
    12.5
   ],
-  "rel_gain_median_pct": 47.0,
-  "reproduce_samples": 217,
-  "reproduce_ge99": 214,
-  "reproduce_median": 99.97
+  "rel_gain_median_pct": 48.0,
+  "reproduce_samples": 221,
+  "reproduce_ge99": 218,
+  "reproduce_median": 99.96
  },
  "assign": {
   "1.0-2.0": {
@@ -172,15 +267,15 @@
  "progress": {
   "hosts": {
    "poplar": {
-    "samples_done": 139,
+    "samples_done": 141,
     "samples": 502,
-    "gbp_done": 852,
+    "gbp_done": 872,
     "gbp": 9741
    },
    "workstation": {
-    "samples_done": 55,
+    "samples_done": 57,
     "samples": 224,
-    "gbp_done": 278,
+    "gbp_done": 295,
     "gbp": 2989
    },
    "TF": {
@@ -190,12 +285,12 @@
     "gbp": 475
    }
   },
-  "samples_done": 217,
-  "gbp_done": 1258,
+  "samples_done": 221,
+  "gbp_done": 1295,
   "gbp": 13205,
-  "pct": 9.5,
-  "bakta_kbase_done": 277,
+  "pct": 9.8,
+  "bakta_kbase_done": 282,
   "bakta_1to2_done": 0,
-  "edge_done": 217
+  "edge_done": 221
  }
 }

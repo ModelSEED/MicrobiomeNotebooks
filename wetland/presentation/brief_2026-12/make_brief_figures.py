@@ -71,6 +71,61 @@ ax.invert_yaxis(); ax.set_xlabel("MAGs (CheckM2 1.1.0)"); ax.legend(loc="lower r
 ax.grid(axis="y", visible=False)
 save(fig, "F_quality.png")
 
+# ------------------------------------------------ identification: novel-database-only families, unidentified MAGs
+def _rank(lin, r):
+    for t in str(lin).split(";"):
+        if t.startswith(r + "__"): return t[3:] or "(unnamed)"
+    return "(unnamed)"
+hit = lambda col: c[col].notna() & c[col].astype(str).str.len().gt(0)
+r232 = c.cluster_source.eq("R232"); nov = hit("novel_all_representatives_species_hit")
+anyid = r232 | nov | hit("novel_hq_v2_species_hit") | hit("gtdb_r220_consolidated_species_hit")
+c["family"] = c.r232_classification.map(lambda x: _rank(x, "f")); c["phylum_g"] = c.r232_classification.map(lambda x: _rank(x, "p"))
+u = c[nov & ~r232]; fam = u.family.value_counts()
+famtot = c.family.value_counts()
+top = fam.head(20)[::-1]
+phy = u.groupby("family").phylum_g.agg(lambda x: x.mode()[0])
+pal = {}; cyc = [DEEP, TEAL, ORANGE, NAVY, "#7FBFC7", GREY]
+for ph in u.phylum_g.value_counts().index: pal[ph] = cyc[len(pal) % len(cyc)] if len(pal) < 5 else GREY
+fig, ax = plt.subplots(figsize=(11.5, 6.6))
+ax.barh(top.index, top.values, color=[pal[phy[f]] for f in top.index])
+for i, f in enumerate(top.index):
+    ax.text(top[f] + 0.8, i, f"{top[f]} of {famtot[f]}", va="center", fontsize=14, color=SLATE)
+ax.set_xlabel("MAGs given a species only by the novel database"); ax.grid(axis="y", visible=False); ax.tick_params(axis="y", labelsize=15)
+ax.set_xlim(0, top.max() * 1.3)
+from matplotlib.patches import Patch
+shown = [ph for ph in u.phylum_g.value_counts().index[:5]]
+ax.legend(handles=[Patch(color=pal[ph], label=ph) for ph in shown] + [Patch(color=GREY, label="other phyla")], frameon=False,
+          loc="lower right", fontsize=14, title="phylum (GTDB R232)", title_fontsize=14)
+save(fig, "F_novel_families.png")
+n = c[~anyid]; depth = n.first_unnamed_rank.value_counts()
+lab_d = {"s": "species", "g": "genus", "f": "family", "o": "order", "c": "class", "p": "phylum"}
+fig, axs = plt.subplots(1, 2, figsize=(12, 5.6), gridspec_kw={"width_ratios": [1.1, 1]})
+ax = axs[0]; order_d = ["s", "g", "f", "o", "c", "p"]
+v = [int(depth.get(k, 0)) for k in order_d]
+ax.bar([lab_d[k] for k in order_d], v, color=[TEAL, DEEP, ORANGE, NAVY, NAVY, NAVY]); ax.tick_params(axis="x", labelsize=16, rotation=30)
+for i, x in enumerate(v): ax.text(i, x + 60, f"{x:,}", ha="center", fontsize=15)
+ax.set_yscale("symlog", linthresh=10); ax.set_ylim(0, 12000); ax.set_ylabel("MAGs (log scale)")
+ax.set_title("a  first rank GTDB cannot name", loc="left", fontsize=19); ax.grid(axis="x", visible=False)
+ax = axs[1]; hab = ["Peatlands", "Wetlands", "Permafrost regions"]
+tot_h = c.habitat.value_counts(); un_h = n.habitat.value_counts()
+sh = [un_h.get(h, 0) / tot_h[h] * 100 for h in hab]
+ax.barh(["Peatlands", "Wetlands", "Permafrost"], sh, color=[TEAL, ORANGE, "#7FBFC7"])
+for i, h in enumerate(hab): ax.text(sh[i] + 1, i, f"{un_h.get(h, 0):,} of {tot_h[h]:,}", va="center", fontsize=15)
+ax.invert_yaxis(); ax.set_xlim(0, 75); ax.set_xlabel("% of the habitat's MAGs"); ax.grid(axis="y", visible=False)
+ax.set_title("b  unidentified, by habitat", loc="left", fontsize=19)
+fig.tight_layout(); save(fig, "F_unidentified.png")
+FD["identification"] = {"novel_only": int(len(u)), "novel_only_families": int(fam.size), "novel_any": int(nov.sum()),
+                        "top_families": {f: [int(fam[f]), int(famtot[f])] for f in fam.head(10).index},
+                        "novel_only_by_habitat": {k: int(v) for k, v in u.habitat.value_counts().items()},
+                        "novel_only_new_genus": int((u.first_unnamed_rank == "g").sum()),
+                        "novel_only_phyla_top": {k: int(v) for k, v in u.phylum_g.value_counts().head(5).items()},
+                        "no_species_r232_or_novel": int((~(r232 | nov)).sum()), "r220_only": int((~(r232 | nov) & anyid).sum()),
+                        "unidentified": int(len(n)), "unidentified_depth": {lab_d[k]: int(depth.get(k, 0)) for k in order_d},
+                        "unidentified_by_habitat": {h: [int(un_h.get(h, 0)), int(tot_h[h])] for h in hab},
+                        "unidentified_families": int(n.family[n.family != "(unnamed)"].nunique()),
+                        "unidentified_hq": int(((n.checkm2_completeness > 90) & (n.checkm2_contamination < 5)).sum()),
+                        "unidentified_top_families": {f: int(k) for f, k in n.family.value_counts().head(6).items()}}
+
 # ------------------------------------------------ annotation of the representatives
 B = J("bakta/results/summary.json")["totals"]; T = J("transyt/results/summary.json")
 FD["annotation"] = {"reps": 1206, "bakta_cds": B["CDS"], "bakta_hyp_pct": round(B["CDS_hypothetical"] / B["CDS"] * 100, 1),
