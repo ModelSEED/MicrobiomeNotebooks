@@ -1,0 +1,26 @@
+digraph P {
+  rankdir=LR; nodesep=0.25; ranksep=0.45; bgcolor="white";
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#4a5568", fillcolor="#edf2f7", penwidth=1.2];
+  edge [color="#4a5568", arrowsize=0.7];
+  subgraph cluster_mag { label="MAG route (complete)"; fontname="Helvetica-Bold"; fontsize=12; color="#a0aec0"; style="rounded";
+    reads [label="781 read libraries\nKBase 261700"];
+    asm [label="MEGAHIT assembly\n(KBase, contigs >= 2 kb)"];
+    bin [label="Binning: MetaBAT2, MaxBin2,\nCONCOCT -> DAS Tool\n(contigs >= 2.5 kb)"];
+    mags [label="13,164 MAGs\nKBase 272312", fillcolor="#c6f6d5"];
+    qc [label="CheckM2 + CheckM\nGTDB-Tk R232"];
+    census [label="skani census\nR232 + novel DB\n1,206 representatives"];
+    ann [label="DRAM2 + Bakta (full)\nTRANSYT (1,202)\nKBDL builds (13,115)", fillcolor="#c6f6d5"];
+    reads -> asm -> bin -> mags -> qc -> census -> ann;
+  }
+  subgraph cluster_asm { label="Assembly route (running since 2026-11-29)"; fontname="Helvetica-Bold"; fontsize=12; color="#ed8936"; style="rounded";
+    re [label="MEGAHIT re-assembly\n1 kb floor, all samples\n(reproduces KBase >= 2 kb)", fillcolor="#feebc8"];
+    map [label="Read mapping\n(minimap2, abundance)", fillcolor="#feebc8"];
+    bk [label="Bakta, coding mode\nKBase assemblies +\n1-2 kb contigs", fillcolor="#feebc8"];
+    edge_ [label="Edge-tolerant gene pass\n1-2 kb contigs", fillcolor="#feebc8"];
+    unb [label="Unbinned contigs:\nspecies match -> same-sample\nMAG or synthetic genome", fillcolor="#fff5f5", style="rounded,filled,dashed"];
+    re -> map; re -> bk; re -> edge_; map -> unb; bk -> unb; edge_ -> unb;
+  }
+  reads -> re [style=dashed];
+  asm -> bk [style=dashed];
+  mags -> unb [style=dashed, label=" reference", fontsize=9, fontname="Helvetica"];
+}
