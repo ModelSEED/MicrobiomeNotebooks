@@ -133,6 +133,61 @@ FD["annotation"] = {"reps": 1206, "bakta_cds": B["CDS"], "bakta_hyp_pct": round(
                     "bakta_16s": B["rRNA_16S"], "transyt_mags": T["with_results"], "transyt_genes": T["annotated_genes_total"],
                     "transyt_median_msrxn": T["median_per_mag"]["modelseed_transport_rxns"], "kbdl_built": 13115}
 
+# ------------------------------------------------ KO coverage: Bakta vs DRAM2 on the 1,206 representatives
+BT = J("bakta/results/summary.json")["totals"]
+DR = pd.read_csv("dram2/results/dram2_per_mag_genes.tsv", sep="\t").sum(numeric_only=True)
+kb = {"UniRef90 hit\n(≥ 90 % id)": BT["CDS_with_UniRef90"] / BT["CDS"] * 100,
+      "UniRef50 hit only\n(50–90 % id)": BT["CDS_with_UniRef50_only"] / BT["CDS"] * 100,
+      "with a KO": BT["CDS_with_KO"] / BT["CDS"] * 100}
+kd = {"any database hit": DR["CDS_any_db_hit"] / DR["CDS"] * 100, "any KOfam hit": DR["CDS_with_KO"] / DR["CDS"] * 100,
+      "KO passing its\nKOfam threshold": DR["CDS_KO_passing_threshold"] / DR["CDS"] * 100}
+fig, axs = plt.subplots(1, 2, figsize=(12, 5.4), sharey=True)
+for ax, d, col, t in ((axs[0], kb, [TEAL, "#7FBFC7", ORANGE], "a  Bakta 1.11.4 (UniRef search)"),
+                      (axs[1], kd, ["#7FBFC7", TEAL, DEEP], "b  DRAM2 (KOfam profile HMMs)")):
+    ax.bar(list(d), list(d.values()), color=col)
+    for i, v in enumerate(d.values()): ax.text(i, v + 1.5, f"{v:.1f} %", ha="center", fontsize=17)
+    ax.set_title(t, loc="left", fontsize=19); ax.grid(axis="x", visible=False); ax.tick_params(axis="x", labelsize=15)
+axs[0].set_ylabel("% of the genes (CDS)"); axs[0].set_ylim(0, 90)
+fig.tight_layout(); save(fig, "F_ko.png")
+FD["ko"] = {"bakta_cds": int(BT["CDS"]), "dram2_cds": int(DR["CDS"]), **{"bakta_" + k.split("\n")[0]: round(v, 1) for k, v in kb.items()},
+            **{"dram2_" + k.split("\n")[0]: round(v, 1) for k, v in kd.items()}, "bakta_hyp": round(BT["CDS_hypothetical"] / BT["CDS"] * 100, 1),
+            "ko_with_u90": round(BT["CDS_with_KO"] / BT["CDS_with_UniRef90"] * 100, 0)}
+
+# ------------------------------------------------ species-level (dereplicated) identification
+K = pd.read_csv("census/outputs/clusters.tsv", sep="\t", low_memory=False)
+tb = lambda x: x.astype(str).str.lower().eq("true")
+_c = pd.read_csv("census/outputs/mag_census.tsv", sep="\t", low_memory=False)
+_r220 = set(_c.loc[_c.gtdb_r220_consolidated_species_hit.notna() & _c.gtdb_r220_consolidated_species_hit.astype(str).str.len().gt(0), "species_cluster"])
+dn = K[K.source != "R232"].copy()
+dn["novel"] = tb(dn.any_member_in_novel_all_representatives) | tb(dn.any_member_in_novel_hq_v2)
+dn["r220"] = dn.species_cluster.isin(_r220)
+dn["cat"] = ["novel database" if a else "GTDB r220 only" if b_ else "nothing" for a, b_ in zip(dn.novel, dn.r220)]
+dn["q"] = dn.n_mags_gt70_lt10 > 0
+cnt = {"GTDB R232": int((K.source == "R232").sum()), **{k: int(v) for k, v in dn.cat.value_counts().items()}}
+qn = {"GTDB R232": int(((K.source == "R232") & (K.n_mags_gt70_lt10 > 0)).sum()), **{k: int(v) for k, v in dn[dn.q].cat.value_counts().items()}}
+fig, ax = plt.subplots(figsize=(11, 4.6)); cats = ["GTDB R232", "novel database", "GTDB r220 only", "nothing"]
+cols = [DEEP, TEAL, "#7FBFC7", ORANGE]
+for row, (lab, d) in enumerate((("all species\nclusters", cnt), ("with a MAG\n> 70 % / < 10 %", qn))):
+    left = 0; tot = sum(d.values())
+    for cat, col in zip(cats, cols):
+        v = d.get(cat, 0) / tot * 100
+        ax.barh(row, v, left=left, color=col, label=cat if row == 0 else None)
+        if v > 4: ax.text(left + v / 2, row, f"{d.get(cat, 0):,}", ha="center", va="center", color="white", fontsize=17)
+        left += v
+ax.set_yticks([0, 1]); ax.set_yticklabels(["all species\nclusters", "with a MAG\n> 70 % / < 10 %"]); ax.invert_yaxis()
+ax.set_xlim(0, 100); ax.set_xlabel("% of species clusters (skani ANI ≥ 95 %, AF ≥ 50 %)"); ax.grid(axis="y", visible=False)
+ax.legend(ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.2), fontsize=16)
+save(fig, "F_species_level.png")
+FD["species_level"] = {"clusters": int(len(K)), "counts": cnt, "quality_counts": qn, "de_novo": int(len(dn)),
+                       "novel_pct_of_de_novo": round(cnt.get("novel database", 0) / len(dn) * 100, 1),
+                       "nothing_pct_of_de_novo": round(cnt.get("nothing", 0) / len(dn) * 100, 1),
+                       "nothing_pct_of_all": round(cnt.get("nothing", 0) / len(K) * 100, 1),
+                       "q_de_novo": int(dn.q.sum()), "q_nothing_pct": round(qn.get("nothing", 0) / dn.q.sum() * 100, 1),
+                       "q_novel_pct": round(qn.get("novel database", 0) / dn.q.sum() * 100, 1),
+                       "nothing_by_habitat": {k: int(v) for k, v in dn[dn.cat == "nothing"].habitats.value_counts().head(3).items()},
+                       "novel_species_mean_samples": round(float(dn[dn.cat == "novel database"].n_samples.mean()), 2),
+                       "nothing_species_mean_samples": round(float(dn[dn.cat == "nothing"].n_samples.mean()), 2)}
+
 # ------------------------------------------------ where the reads go: 4 pilots
 P = J("unbinned/threshold/reassembly_reads.json"); pil = ["SRR19116067", "SRR14626311", "SRR8556606", "SRR11594395"]
 lab = {"SRR19116067": "SRR19116067\npermafrost", "SRR14626311": "SRR14626311\nwetland", "SRR8556606": "SRR8556606\nwetland",

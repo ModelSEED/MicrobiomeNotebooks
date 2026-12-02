@@ -26,6 +26,7 @@ OUT = os.path.join(HERE, "wetland_brief_panels_2026-12.pptx")
 FD = json.load(open(os.path.join(HERE, "figure_data.json")))
 CE, AN, PI, FL, AS, GE, SC, PR = (FD[k] for k in ("census", "annotation", "pilots", "floor", "assign", "genes", "shortcut", "progress"))
 ID = FD["identification"]
+KO, SL = FD["ko"], FD["species_level"]
 
 # ------------------------------------------------ palette and type (prFBA make_deck.py)
 INK = RGBColor(0x10, 0x29, 0x2E)
@@ -397,6 +398,24 @@ def s_unidentified(prs):
                    "Acidobacteriaceae and Steroidobacteraceae. Wetland MAGs are the least characterised: about half match nothing.")
 
 
+def s_species_level(prs):
+    c, q = SL["counts"], SL["quality_counts"]
+    fig_slide(prs, head="Per species, most of what GTDB misses matches nothing",
+              sub=f"The {SL['clusters']:,} species clusters (skani ANI ≥ 95 %, AF ≥ 50 %); a cluster matches a database if any member does at species level",
+              fig="F_species_level.png", alt="Stacked bars of species clusters by the database that identifies them",
+              cards=((f"{c['novel database']} of {SL['de_novo']:,}", f"species without an R232 name hit the novel-genome database ({SL['novel_pct_of_de_novo']} %); {c.get('GTDB r220 only', 0)} only GTDB r220", TEAL),
+                     (f"{SL['nothing_pct_of_de_novo']} %", f"of them ({c['nothing']:,}) hit nothing: {SL['nothing_pct_of_all']} % of all species clusters", AMBER_TXT),
+                     (f"{SL['q_nothing_pct']} %", f"still hit nothing among the {SL['q_de_novo']:,} with a MAG > 70 % / < 10 % ({SL['q_novel_pct']} % hit the novel database)", TEAL)),
+              foot="census/outputs/clusters.tsv (any_member_in_novel_*), mag_census.tsv (gtdb_r220_consolidated_species_hit)",
+              text=f"Counting species instead of MAGs shrinks the novel database's role. It names 9.1 % of MAGs (1,192) but only "
+                   f"{SL['novel_pct_of_de_novo']} % of the species GTDB R232 misses, because the species it finds recur: on average in "
+                   f"{SL['novel_species_mean_samples']} samples, against {SL['nothing_species_mean_samples']} for species that match "
+                   f"nothing. {c['nothing']:,} species, {SL['nothing_pct_of_all']} % of all clusters, match no database, mostly from "
+                   f"wetlands ({SL['nothing_by_habitat'].get('Wetlands', 0):,}) and peatlands ({SL['nothing_by_habitat'].get('Peatlands', 0):,}). "
+                   f"Restricting to clusters with a good MAG (> 70 % complete, < 10 % contaminated) barely changes it: {SL['q_nothing_pct']} % "
+                   "of those without an R232 name still match nothing. The high-quality isolate set (novel_hq_v2) matches no such species.")
+
+
 def s_annotation(prs):
     s = blank(prs)
     background(s, PAPER)
@@ -479,6 +498,49 @@ def s_genes(prs):
                    "The short contigs add some new functions, but fewer than the same length of long contigs would: they mostly "
                    "repeat known functions. They do carry about half of the 16S rRNA genes, because assemblies break around rRNA "
                    "operons.")
+
+
+def s_bakta_method(prs):
+    s = blank(prs)
+    background(s, PAPER)
+    title(s, "How 'found by Bakta' is measured",
+          sub="A ratio of gene counts per contig class, pooled over the four pilots (unbinned/threshold_genes.py)")
+    rows = [(lab, f"{GE[k]['bakta_vs_open_pct']:.1f} %", f"{GE[k]['open_partial_pct']:.1f} %")
+            for k, lab in (("binned", "in a MAG"), ("unb_2.5", "unbinned ≥ 2.5 kb"), ("unb_2.0", "2–2.5 kb"), ("unb_1.0", "1–2 kb"))]
+    table_rows(s, ("Contig class", "Bakta CDS ÷ edge-tolerant genes", "edge-tolerant genes that are partial"), rows,
+               y=BODY_TOP + 0.05, widths=(3.4, 4.0, W - 2 * M - 7.4), row_h=0.56, size=14)
+    band(s, 4.3, "NUMERATOR", "Bakta 1.11.4 CDS (meta mode) on the KBase assembly and on the 1–2 kb re-assembly contigs, "
+                              "each assigned to the class of its contig.", h=0.7)
+    band(s, 5.08, "DENOMINATOR", "pyrodigal 3.7.1, the gene finder inside Bakta, same meta mode, but closed=False: genes may "
+                                "run off a contig end. Bakta always uses closed=True.", h=0.7)
+    band(s, 5.86, "CAVEATS", "counts, not matched genes (a shortened internal call counts on both sides); the denominator "
+                            "includes tiny edge pieces, so 29 % missing on 1–2 kb is an upper bound; the usable gain is the "
+                            "edge pass's +32 %.", h=0.85)
+    footer(s, "unbinned/threshold_genes.py  ·  unbinned/threshold/genes_per_class.tsv  ·  reasm1k/check_edge_vs_bakta.py")
+    notes(s, "The percentage is Bakta's CDS count in a contig class divided by the number of genes an edge-tolerant "
+             "pyrodigal call finds in the same contigs. Both use pyrodigal 3.7.1 in metagenome mode; the only difference "
+             "is closed=False, which lets a gene run off a contig end. On SRR19116067 pyrodigal run with Bakta's own "
+             "settings reproduced 82,391 of Bakta's 82,392 CDS, so the gap is exactly the edge-cut genes. Two caveats: "
+             "the ratio compares counts, not gene-by-gene matches; and the edge-tolerant count includes very short "
+             "fragments the edge pass later drops (12,679 under 60 amino acids on that sample), so the 29 % 'missing' on "
+             "1–2 kb contigs is an upper bound. The usable addition is the edge pass's +32 % (26,590 genes).")
+
+
+def s_ko(prs):
+    fig_slide(prs, head="Few Bakta genes carry a KO: a database effect",
+              sub=f"The 1,206 representatives: Bakta's UniRef-based annotation ({KO['bakta_cds']:,} CDS) vs DRAM2's KOfam profile HMMs ({KO['dram2_cds']:,} CDS)",
+              fig="F_ko.png", alt="Bars comparing Bakta UniRef hits and KO share with DRAM2 KOfam hits",
+              cards=((f"{KO['bakta_with a KO']} %", "of Bakta CDS have a KO: Bakta gives a KO only from a UniRef90 hit at ≥ 90 % identity that carries a KEGG cross-reference", AMBER_TXT),
+                     (f"{KO['bakta_UniRef90 hit']} %", f"of genes reach a UniRef90 hit; {KO['bakta_UniRef50 hit only']} % only a UniRef50 hit (product name, no KO); {KO['ko_with_u90']:.0f} % of UniRef90 hits carry a KO", TEAL),
+                     (f"{KO['dram2_KO passing its']} %", "of the same genes get a KO passing its KOfam threshold in DRAM2: use KOfam for KEGG-level claims", TEAL)),
+              foot="bakta/results/summary.json  ·  dram2/results/dram2_per_mag_genes.tsv  ·  KOfam on all MAGs: kbdl_annotation/ (running)",
+              text="Bakta assigns KEGG orthologs only through cross-references of UniRef90 clusters, and only when a protein "
+                   "matches the cluster at 90 % identity or more over 80 % of both sequences. Proteins of environmental wetland "
+                   "MAGs, 40 % of which are not even in a known species, mostly reach only a UniRef50 cluster, which gives a "
+                   "product name but no KO. KOfam profile HMMs detect distant homologs, so DRAM2 assigns a KO passing the "
+                   "per-KO score threshold to about 42 % of the genes of the same MAGs. On short contigs Bakta's KO share falls "
+                   "further, from 3.7 % on MAG contigs to 1 % on 1–2 kb contigs, because truncated genes rarely meet the "
+                   "coverage rule. KOfamScan is now running on all MAGs through KBDL so that every KO claim rests on KOfam.")
 
 
 def s_edge(prs):
@@ -623,8 +685,8 @@ def s_summary(prs):
 def main():
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
-    for fn in (s_cover, s_system, s_pipeline, s_scope, s_quality, s_identity, s_novel_families, s_unidentified, s_annotation, s_reads, s_floor, s_assign,
-               s_genes, s_edge, s_shortcut, s_status, s_models_now, s_models_plan, s_open, s_summary):
+    for fn in (s_cover, s_system, s_pipeline, s_scope, s_quality, s_identity, s_novel_families, s_unidentified, s_species_level, s_annotation, s_reads, s_floor, s_assign,
+               s_genes, s_bakta_method, s_ko, s_edge, s_shortcut, s_status, s_models_now, s_models_plan, s_open, s_summary):
         fn(prs)
     prs.core_properties.title = "Wetland metagenomes: status, 2 December 2026"
     prs.core_properties.author = "Andrew Freiburger"

@@ -136,6 +136,47 @@
   "transyt_median_msrxn": 92.0,
   "kbdl_built": 13115
  },
+ "ko": {
+  "bakta_cds": 3925755,
+  "dram2_cds": 4007770,
+  "bakta_UniRef90 hit": 8.3,
+  "bakta_UniRef50 hit only": 60.4,
+  "bakta_with a KO": 2.6,
+  "dram2_any database hit": 74.8,
+  "dram2_any KOfam hit": 73.5,
+  "dram2_KO passing its": 41.7,
+  "bakta_hyp": 33.3,
+  "ko_with_u90": 31.0
+ },
+ "species_level": {
+  "clusters": 6198,
+  "counts": {
+   "GTDB R232": 1908,
+   "nothing": 3744,
+   "novel database": 517,
+   "GTDB r220 only": 29
+  },
+  "quality_counts": {
+   "GTDB R232": 1604,
+   "nothing": 2216,
+   "novel database": 401,
+   "GTDB r220 only": 19
+  },
+  "de_novo": 4290,
+  "novel_pct_of_de_novo": 12.1,
+  "nothing_pct_of_de_novo": 87.3,
+  "nothing_pct_of_all": 60.4,
+  "q_de_novo": 2636,
+  "q_nothing_pct": 84.1,
+  "q_novel_pct": 15.2,
+  "nothing_by_habitat": {
+   "Wetlands": 1859,
+   "Peatlands": 1695,
+   "Permafrost regions": 187
+  },
+  "novel_species_mean_samples": 2.36,
+  "nothing_species_mean_samples": 1.4
+ },
  "pilots": {
   "SRR19116067": {
    "binned_reads_pct": 17.23,
