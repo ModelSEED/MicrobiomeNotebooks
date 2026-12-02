@@ -1,0 +1,201 @@
+{
+ "census": {
+  "mags": 13164,
+  "assemblies_with_mags": 713,
+  "sites": 85,
+  "species_clusters": 6198,
+  "clusters_r232": 1908,
+  "clusters_de_novo": 4290,
+  "quality_clusters": 4240,
+  "r232_species_mags": 6658,
+  "archaea": 1082,
+  "bacteria": 12082,
+  "tiers": {
+   "medium": 7011,
+   "high": 4304,
+   "low": 1849
+  },
+  "median_completeness": 87.2,
+  "median_contamination": 2.4,
+  "known_pct_by_habitat": {
+   "Peatlands": 56.5,
+   "Permafrost regions": 59.2,
+   "Wetlands": 42.1
+  },
+  "mags_by_habitat": {
+   "Peatlands": 6980,
+   "Wetlands": 5534,
+   "Permafrost regions": 650
+  },
+  "countries": 16
+ },
+ "annotation": {
+  "reps": 1206,
+  "bakta_cds": 3925755,
+  "bakta_hyp_pct": 33.3,
+  "bakta_ko_pct": 2.6,
+  "bakta_trna": 55048,
+  "bakta_16s": 620,
+  "transyt_mags": 1202,
+  "transyt_genes": 170492,
+  "transyt_median_msrxn": 92.0,
+  "kbdl_built": 13115
+ },
+ "pilots": {
+  "SRR19116067": {
+   "binned_reads_pct": 17.23,
+   "unb_2.5_reads_pct": 8.73,
+   "unb_2.0_reads_pct": 3.18,
+   "unb_1.0_reads_pct": 12.23,
+   "unmapped_pct": 58.63,
+   "kbase": 29.14,
+   "onekb": 41.37
+  },
+  "SRR14626311": {
+   "binned_reads_pct": 11.98,
+   "unb_2.5_reads_pct": 23.21,
+   "unb_2.0_reads_pct": 3.09,
+   "unb_1.0_reads_pct": 20.28,
+   "unmapped_pct": 41.44,
+   "kbase": 38.28,
+   "onekb": 58.56
+  },
+  "SRR8556606": {
+   "binned_reads_pct": 37.87,
+   "unb_2.5_reads_pct": 17.59,
+   "unb_2.0_reads_pct": 4.14,
+   "unb_1.0_reads_pct": 14.26,
+   "unmapped_pct": 26.14,
+   "kbase": 59.6,
+   "onekb": 73.86
+  },
+  "SRR11594395": {
+   "binned_reads_pct": 12.11,
+   "unb_2.5_reads_pct": 14.85,
+   "unb_2.0_reads_pct": 3.05,
+   "unb_1.0_reads_pct": 12.09,
+   "unmapped_pct": 57.9,
+   "kbase": 30.01,
+   "onekb": 42.1
+  }
+ },
+ "floor": {
+  "samples": 217,
+  "gain_median": 10.7,
+  "gain_iqr": [
+   7.1,
+   12.5
+  ],
+  "rel_gain_median_pct": 47.0,
+  "reproduce_samples": 217,
+  "reproduce_ge99": 214,
+  "reproduce_median": 99.97
+ },
+ "assign": {
+  "1.0-2.0": {
+   "gt_correct": 76.4,
+   "gt_precision": 95.82,
+   "real_match": 15.7,
+   "real_same": 2.96
+  },
+  "2.0-2.5": {
+   "gt_correct": 78.4,
+   "gt_precision": 95.73,
+   "real_match": 19.7,
+   "real_same": 5.63
+  },
+  "ge2.5": {
+   "gt_correct": 80.77,
+   "gt_precision": 96.27,
+   "real_match": 20.8,
+   "real_same": 3.0
+  }
+ },
+ "genes": {
+  "binned": {
+   "open_partial_pct": 18.58,
+   "bakta_vs_open_pct": 93.47,
+   "hypothetical_pct": 38.04,
+   "KO_pct": 3.74,
+   "bp_pct": 20.82,
+   "rRNA_16S": 36
+  },
+  "unb_2.5": {
+   "open_partial_pct": 27.93,
+   "bakta_vs_open_pct": 90.27,
+   "hypothetical_pct": 50.27,
+   "KO_pct": 2.68,
+   "bp_pct": 32.13,
+   "rRNA_16S": 84
+  },
+  "unb_2.0": {
+   "open_partial_pct": 54.67,
+   "bakta_vs_open_pct": 80.63,
+   "hypothetical_pct": 61.49,
+   "KO_pct": 1.64,
+   "bp_pct": 8.69,
+   "rRNA_16S": 23
+  },
+  "unb_1.0": {
+   "open_partial_pct": 73.57,
+   "bakta_vs_open_pct": 71.28,
+   "hypothetical_pct": 71.59,
+   "KO_pct": 1.0,
+   "bp_pct": 38.36,
+   "rRNA_16S": 154
+  },
+  "only_in_1kb": {
+   "KO_only": 403,
+   "EC_only": 235,
+   "COG_only": 369,
+   "product_only": 10718,
+   "KO_only_null_mean": 1788.6,
+   "EC_only_null_mean": 1288.4,
+   "COG_only_null_mean": 424.6,
+   "product_only_null_mean": 22733.8
+  }
+ },
+ "shortcut": {
+  "SRR19116067": {
+   "cpu_pct": 79.1,
+   "kept_pct": 71.07,
+   "read_gain_share": 103.9,
+   "recovery_bp": 76.41
+  },
+  "SRR8556606": {
+   "cpu_pct": 64.9,
+   "kept_pct": 38.27,
+   "read_gain_share": 105.4,
+   "recovery_bp": 75.23
+  }
+ },
+ "progress": {
+  "hosts": {
+   "poplar": {
+    "samples_done": 139,
+    "samples": 502,
+    "gbp_done": 852,
+    "gbp": 9741
+   },
+   "workstation": {
+    "samples_done": 55,
+    "samples": 224,
+    "gbp_done": 278,
+    "gbp": 2989
+   },
+   "TF": {
+    "samples_done": 19,
+    "samples": 51,
+    "gbp_done": 128,
+    "gbp": 475
+   }
+  },
+  "samples_done": 217,
+  "gbp_done": 1258,
+  "gbp": 13205,
+  "pct": 9.5,
+  "bakta_kbase_done": 277,
+  "bakta_1to2_done": 0,
+  "edge_done": 217
+ }
+}

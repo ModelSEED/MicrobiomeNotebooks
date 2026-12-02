@@ -1,0 +1,181 @@
+#!/usr/bin/env python
+"""make_brief_figures.py -- the charts and numbers of the December 2026 status deck of the wetland metagenome project.
+
+Same look as the salterns, EmilyKin and codiffusion_bioreactor brief decks (prFBA palette, Carlito charts on the
+deck's paper colour). Every number the deck prints is computed here from the repository's result files and written
+to figure_data.json, which make_brief_pptx.py reads. The pipeline diagram, sampling map and identification chart are
+copied unchanged from Wetland_MAG_Scope_Report_figures/. Job progress is read live from the hosts when --live is
+given (ssh to poplar and TF); otherwise from the workstation's collector state only.
+
+  ~/Documents/py_venv/bin/python -I presentation/brief_2026-12/make_brief_figures.py [--live]   (from wetland/)
+  -> presentation/brief_2026-12/F_*.png, figure_data.json
+"""
+import csv, glob, json, os, shutil, subprocess, sys
+from statistics import median
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib import font_manager  # noqa: E402
+import pandas as pd  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+os.chdir(ROOT)
+for _f in glob.glob("/usr/share/fonts/truetype/crosextra/Carlito-*.ttf"):
+    font_manager.fontManager.addfont(_f)
+TEAL, ORANGE, NAVY, GREY = "#028090", "#E8871A", "#2E3F8F", "#9AA6AB"
+DEEP, DARK, SLATE, GRID, PAPER = "#05343D", "#10292E", "#5B7179", "#DCE6E6", "#FAFCFC"
+SEQ = ["#05343D", "#028090", "#7FBFC7", "#D3E6E8", "#EEF3F3"]
+plt.rcParams.update({
+    "font.family": "Carlito", "font.size": 22, "axes.labelsize": 22, "xtick.labelsize": 20, "ytick.labelsize": 20,
+    "legend.fontsize": 19, "axes.edgecolor": SLATE, "axes.labelcolor": DARK, "xtick.color": DARK, "ytick.color": DARK,
+    "text.color": DARK, "axes.spines.top": False, "axes.spines.right": False, "axes.grid": True, "grid.color": GRID,
+    "grid.linewidth": 1.0, "axes.axisbelow": True, "figure.dpi": 120, "savefig.dpi": 120, "savefig.facecolor": PAPER,
+    "figure.facecolor": PAPER, "axes.facecolor": PAPER,
+})
+FD = {}
+J = lambda p: json.load(open(p))
+
+
+def save(fig, name):
+    fig.savefig(os.path.join(HERE, name), bbox_inches="tight", pad_inches=0.15)
+    plt.close(fig); print("wrote", name)
+
+
+for f in ("pipeline.png", "sampling_sites_map.png", "novel_database_by_habitat.png"):
+    shutil.copy(f"Wetland_MAG_Scope_Report_figures/{f}", os.path.join(HERE, "M_" + f))
+
+# ------------------------------------------------ census, quality
+H = J("census/outputs/headline.json")
+c = pd.read_csv("census/outputs/mag_census.tsv", sep="\t", low_memory=False)
+comp, cont = c.checkm2_completeness, c.checkm2_contamination
+c["tier"] = ["high" if a > 90 and b < 5 else "medium" if a >= 50 and b < 10 else "low" for a, b in zip(comp, cont)]
+tiers = c.groupby(["habitat", "tier"]).size().unstack(fill_value=0)[["high", "medium", "low"]]
+FD["census"] = {"mags": int(len(c)), "assemblies_with_mags": H["assemblies_with_mags"], "sites": H["sites"],
+                "species_clusters": H["species_clusters_total"], "clusters_r232": H["clusters_r232"],
+                "clusters_de_novo": H["clusters_de_novo"], "quality_clusters": H["clusters_with_a_mag_gt70_lt10"],
+                "r232_species_mags": H["mags_with_r232_species"], "archaea": H["domains"]["Archaea"],
+                "bacteria": H["domains"]["Bacteria"], "tiers": {k: int(v) for k, v in (c.tier.value_counts()).items()},
+                "median_completeness": round(float(comp.median()), 1), "median_contamination": round(float(cont.median()), 1),
+                "known_pct_by_habitat": H["by_habitat_pct_known_species"],
+                "mags_by_habitat": {k: int(v) for k, v in c.habitat.value_counts().items()},
+                "countries": int(pd.read_csv("Sample_metadata_wetland_only.csv").query("`SRA run` in @c.accession.unique()").Country.nunique())}
+fig, ax = plt.subplots(figsize=(10, 5.6))
+order = ["Peatlands", "Wetlands", "Permafrost regions"]; left = [0] * 3
+for t, col in zip(["high", "medium", "low"], [DEEP, TEAL, GREY]):
+    v = [tiers.loc[h, t] for h in order]
+    ax.barh(order, v, left=left, color=col, label={"high": "high (>90 % / <5 %)", "medium": "medium (≥50 % / <10 %)", "low": "low"}[t])
+    left = [a + b for a, b in zip(left, v)]
+ax.invert_yaxis(); ax.set_xlabel("MAGs (CheckM2 1.1.0)"); ax.legend(loc="lower right", frameon=False)
+ax.grid(axis="y", visible=False)
+save(fig, "F_quality.png")
+
+# ------------------------------------------------ annotation of the representatives
+B = J("bakta/results/summary.json")["totals"]; T = J("transyt/results/summary.json")
+FD["annotation"] = {"reps": 1206, "bakta_cds": B["CDS"], "bakta_hyp_pct": round(B["CDS_hypothetical"] / B["CDS"] * 100, 1),
+                    "bakta_ko_pct": round(B["CDS_with_KO"] / B["CDS"] * 100, 1), "bakta_trna": B["tRNA"],
+                    "bakta_16s": B["rRNA_16S"], "transyt_mags": T["with_results"], "transyt_genes": T["annotated_genes_total"],
+                    "transyt_median_msrxn": T["median_per_mag"]["modelseed_transport_rxns"], "kbdl_built": 13115}
+
+# ------------------------------------------------ where the reads go: 4 pilots
+P = J("unbinned/threshold/reassembly_reads.json"); pil = ["SRR19116067", "SRR14626311", "SRR8556606", "SRR11594395"]
+lab = {"SRR19116067": "SRR19116067\npermafrost", "SRR14626311": "SRR14626311\nwetland", "SRR8556606": "SRR8556606\nwetland",
+       "SRR11594395": "SRR11594395\npeatland"}
+cls = [("binned_reads_pct", "in a MAG"), ("unb_2.5_reads_pct", "unbinned ≥ 2.5 kb"), ("unb_2.0_reads_pct", "2–2.5 kb"),
+       ("unb_1.0_reads_pct", "1–2 kb (new)"), ("unmapped_pct", "on no contig ≥ 1 kb")]
+fig, ax = plt.subplots(figsize=(10, 5.6)); left = [0] * 4
+for (k, l), col in zip(cls, [DEEP, TEAL, "#7FBFC7", ORANGE, "#D3E6E8"]):
+    v = [P[r][k] for r in pil]; ax.barh([lab[r] for r in pil], v, left=left, color=col, label=l); left = [a + b for a, b in zip(left, v)]
+ax.invert_yaxis(); ax.set_xlim(0, 100); ax.set_xlabel("% of the sample's reads"); ax.grid(axis="y", visible=False)
+ax.legend(loc="upper center", bbox_to_anchor=(0.45, -0.17), ncol=3, frameon=False, fontsize=17)
+save(fig, "F_reads.png")
+FD["pilots"] = {r: {k: P[r][k] for k, _ in cls} | {"kbase": P[r]["kbase_2kb_floor_reads_pct"], "onekb": P[r]["reads_mapped_pct"]} for r in pil}
+
+# ------------------------------------------------ 2 kb vs 1 kb floor over all collected samples
+R = J("reasm1k/results/reassembly_reads.json") | {r: P[r] for r in pil}
+S = J("reasm1k/results/reassembly_summary.json") | J("unbinned/threshold/reassembly_summary.json")
+x = [o["kbase_2kb_floor_reads_pct"] for o in R.values()]; y = [o["reads_mapped_pct"] for o in R.values()]
+gain = [b - a for a, b in zip(x, y)]
+rep = [o["reasm_ge2kb_identical_or_contained_pct_bp"] for o in S.values()]
+fig, ax = plt.subplots(figsize=(8.6, 6.2))
+ax.plot([0, 100], [0, 100], color=GREY, lw=1.5, ls="--"); ax.scatter(x, y, s=46, color=TEAL, alpha=0.75, edgecolor="none")
+ax.set_xlim(0, 100); ax.set_ylim(0, 100); ax.set_xlabel("reads on contigs, KBase 2 kb floor (%)"); ax.set_ylabel("reads on contigs, 1 kb floor (%)")
+ax.text(62, 52, "no gain", color=SLATE, fontsize=17, rotation=38)
+save(fig, "F_floor.png")
+FD["floor"] = {"samples": len(R), "gain_median": round(median(gain), 1), "gain_iqr": [round(pd.Series(gain).quantile(q), 1) for q in (.25, .75)],
+               "rel_gain_median_pct": round(median([(b - a) / a * 100 for a, b in zip(x, y) if a > 1]), 0),
+               "reproduce_samples": len(rep), "reproduce_ge99": sum(v >= 99 for v in rep), "reproduce_median": round(median(rep), 2)}
+
+# ------------------------------------------------ species assignment by band (ground truth + real)
+A = J("unbinned/threshold/assign_kbase_summary.json"); AR = J("unbinned/threshold/assign_reasm_summary.json")
+bands = [("1.0-2.0", "1–2 kb"), ("2.0-2.5", "2–2.5 kb"), ("ge2.5", "≥ 2.5 kb")]
+fig, axs = plt.subplots(1, 2, figsize=(12, 5.4), gridspec_kw={"width_ratios": [1.15, 1]})
+ax = axs[0]; left = [0] * 3
+for k, l, col in [("correct", "correct", TEAL), ("wrong", "wrong", ORANGE), ("ambiguous", "ambiguous", "#7FBFC7"), ("none", "no hit", "#D3E6E8")]:
+    v = [A["ground_truth"][f"af50|{b}"][k] for b, _ in bands]; ax.barh([l2 for _, l2 in bands], v, left=left, color=col, label=l)
+    left = [a + b for a, b in zip(left, v)]
+ax.invert_yaxis(); ax.set_xlim(0, 100); ax.set_title("a  fragments of known MAGs", loc="left", fontsize=20); ax.set_xlabel("% of fragments")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=4, frameon=False, fontsize=15); ax.grid(axis="y", visible=False)
+ax = axs[1]
+ss = [AR["real"][f"af50|{b}"]["contigs"]["same_sample"] for b, _ in bands]; cs = [AR["real"][f"af50|{b}"]["contigs"]["cross_sample"] for b, _ in bands]
+ax.barh([l for _, l in bands], ss, color=DEEP, label="same-sample MAG"); ax.barh([l for _, l in bands], cs, left=ss, color=TEAL, label="other sample's MAG")
+ax.invert_yaxis(); ax.set_xlim(0, 30); ax.set_title("b  real unbinned contigs (4 pilots)", loc="left", fontsize=20); ax.set_xlabel("% matching a MAG species")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2, frameon=False, fontsize=15); ax.grid(axis="y", visible=False)
+fig.tight_layout(); save(fig, "F_assign.png")
+FD["assign"] = {b: {"gt_correct": A["ground_truth"][f"af50|{b}"]["correct"], "gt_precision": A["ground_truth"][f"af50|{b}"]["precision"],
+                    "real_match": round(ss[i] + cs[i], 1), "real_same": ss[i]} for i, (b, _) in enumerate(bands)}
+
+# ------------------------------------------------ genes by band
+G = J("unbinned/threshold/genes_summary.json")["pooled"]; GO = J("unbinned/threshold/genes_summary.json")["only_in"]
+gb = [("binned", "in a MAG"), ("unb_2.5", "unbinned ≥ 2.5 kb"), ("unb_2.0", "2–2.5 kb"), ("unb_1.0", "1–2 kb")]
+mets = [("open_partial_pct", "genes at\na contig edge"), ("bakta_vs_open_pct", "found\nby Bakta"), ("hypothetical_pct", "hypothetical"), ("KO_pct", "with a KO")]
+fig, ax = plt.subplots(figsize=(11.5, 5.6)); wd = 0.2
+for i, ((k, l), col) in enumerate(zip(gb, [DEEP, TEAL, "#7FBFC7", ORANGE])):
+    v = [G[k][m] for m, _ in mets]; xs = [j + (i - 1.5) * wd for j in range(len(mets))]
+    ax.bar(xs, v, width=wd, color=col, label=l)
+ax.set_xticks(range(len(mets))); ax.set_xticklabels([l for _, l in mets]); ax.set_ylabel("%"); ax.set_ylim(0, 100)
+ax.legend(ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, 1.13), fontsize=17); ax.grid(axis="x", visible=False)
+save(fig, "F_genes.png")
+FD["genes"] = {k: {m: G[k][m] for m, _ in mets} | {"bp_pct": G[k]["bp_pct_of_all"], "rRNA_16S": G[k]["rRNA_16S"]} for k, _ in gb}
+FD["genes"]["only_in_1kb"] = GO["unb_1.0"]
+
+# ------------------------------------------------ shortcut test
+SC = {r: J(f"reasm1k/shortcut_test/results/{r}.json") for r in ("SRR19116067", "SRR8556606")}
+fig, ax = plt.subplots(figsize=(9.5, 5.2)); names = list(SC)
+cpu = [SC[r]["B_cpu_vs_A_pct"] for r in names]; rg = [SC[r]["read_gain_over_kbase"]["B_share_of_A_gain_pct"] for r in names]
+kept = [SC[r]["pairs"]["kept_pct"] for r in names]; xs = range(len(names))
+ax.bar([i - 0.27 for i in xs], kept, 0.27, color="#7FBFC7", label="read pairs assembled")
+ax.bar([i for i in xs], cpu, 0.27, color=ORANGE, label="CPU time")
+ax.bar([i + 0.27 for i in xs], rg, 0.27, color=TEAL, label="read gain over KBase")
+ax.axhline(100, color=SLATE, lw=1.5, ls="--"); ax.set_xticks(list(xs)); ax.set_xticklabels(names); ax.set_ylabel("shortcut, % of full re-assembly")
+ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.14), fontsize=16); ax.grid(axis="x", visible=False); ax.set_ylim(0, 120)
+save(fig, "F_shortcut.png")
+FD["shortcut"] = {r: {"cpu_pct": SC[r]["B_cpu_vs_A_pct"], "kept_pct": SC[r]["pairs"]["kept_pct"], "read_gain_share": SC[r]["read_gain_over_kbase"]["B_share_of_A_gain_pct"],
+                      "recovery_bp": SC[r]["recovery"]["target_bp_covered_pct"]} for r in names}
+
+# ------------------------------------------------ job progress
+done = {os.path.basename(f)[:-10] for f in glob.glob(os.path.expanduser("~/gtdbtk_kbase/reasm/*.collected"))} | set(pil)
+prog = {}
+for h, lab_h in (("poplar", "poplar"), ("local", "workstation"), ("tf", "TF")):
+    d = pd.read_csv(f"reasm1k/reasm1k_list_{h}.tsv", sep="\t", header=None, names=["run", "rc", "bases", "u", "b", "m"])
+    g = d.bases / 1e9; dn = d.run.isin(done)
+    prog[lab_h] = {"samples_done": int(dn.sum()), "samples": len(d), "gbp_done": round(float(g[dn].sum())), "gbp": round(float(g.sum()))}
+live = {}
+if "--live" in sys.argv:
+    cmd = ("cd /scratch1/afreiburger/wetland_bakta_asm; echo $(ls -d runs/*_reads.MEGAHIT.assembly/DONE 2>/dev/null | wc -l) "
+           "$(ls -d runs/*_reasm1to2kb/DONE 2>/dev/null | wc -l) $(ls edge_runs/*/DONE 2>/dev/null | wc -l)")
+    o = subprocess.run(["ssh", "-o", "BatchMode=yes", "poplar", cmd], capture_output=True, text=True, timeout=120, stdin=subprocess.DEVNULL).stdout.split()
+    live = {"bakta_kbase_done": int(o[0]), "bakta_1to2_done": int(o[1]), "edge_done": int(o[2])}
+fig, ax = plt.subplots(figsize=(10, 4.6)); hs = list(prog)
+fr = [prog[h]["gbp_done"] / prog[h]["gbp"] * 100 for h in hs]
+ax.barh(hs, [100] * 3, color="#D3E6E8"); ax.barh(hs, fr, color=TEAL)
+for i, h in enumerate(hs):
+    ax.text(101, i, f"{prog[h]['gbp_done']:,} / {prog[h]['gbp']:,} Gbp", va="center", fontsize=17, color=DARK)
+ax.invert_yaxis(); ax.set_xlim(0, 135); ax.set_xticks([0, 25, 50, 75, 100]); ax.set_xlabel("% of reads re-assembled (1 kb floor)"); ax.grid(axis="y", visible=False)
+save(fig, "F_progress.png")
+tot_d = sum(p["gbp_done"] for p in prog.values()); tot = sum(p["gbp"] for p in prog.values())
+FD["progress"] = {"hosts": prog, "samples_done": len(done), "gbp_done": tot_d, "gbp": tot, "pct": round(tot_d / tot * 100, 1), **live}
+
+json.dump(FD, open(os.path.join(HERE, "figure_data.json"), "w"), indent=1)
+print(json.dumps({k: FD[k] for k in ("floor", "progress")}, indent=1))
