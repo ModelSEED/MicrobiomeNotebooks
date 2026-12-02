@@ -1,0 +1,19 @@
+{
+ "representatives": 1206,
+ "with_results": 1202,
+ "missing": [
+  "bin.002.fasta__SRR12689505",
+  "bin.003.fasta__SRR18077944",
+  "bin.006.fasta__SRR13557794",
+  "bin.031.fasta__SRR8556696"
+ ],
+ "annotated_genes_total": 170492,
+ "median_per_mag": {
+  "genes": 3150.5,
+  "annotated_genes": 130.0,
+  "modelseed_transport_rxns": 92.0,
+  "transyt_rxns": 976.5,
+  "compounds": 812.0
+ },
+ "annotated_share_of_genes_pct": 4.36
+}
