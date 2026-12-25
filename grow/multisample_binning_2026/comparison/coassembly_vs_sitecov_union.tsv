@@ -1,0 +1,9 @@
+site_group	members	coassembly_mags	sitecov_union_mags	coassembly_median_completeness	sitecov_union_median_completeness	coassembly_median_contamination	sitecov_union_median_contamination	coassembly_median_n50	sitecov_union_median_n50
+USGS_03378500_WabashRiver	3	15	21	77.23	81.18	3.22	3.68	8001.0	9065.0
+USGS_03609750_TennesseeRiver	2	3	4	64.77	72.72	3.08	6.42	4712.0	4612.5
+USGS_04264331_St.LawrenceRiver	4	38	69	84.71	81.68	4.17	4.41	8114.5	6872.0
+WHONDRS_ColumbiaRiver_1-2	2	59	85	82.28	86.18	3.69	3.24	8418.0	9712.0
+WHONDRS_Columbia_300area	2	39	58	83.42	85.15	3.37	2.79	8265.0	9295.5
+WHONDRS_LoganRiver	2	15	32	77.17	75.95	3.22	3.62	6130.0	7043.5
+WHONDRS_RedButteCreek	2	16	19	83.77	87.86	1.95	2.69	9813.5	7519.0
+WHONDRS_WhiteClayCreek	2	30	39	85.27	87.55	1.76	1.92	15366.5	12734.0

@@ -1,0 +1,13 @@
+set	n_mags	metric	min	q1	median	q3	max
+per-sample (67 grouped samples; below-floor samples excluded)	745	completeness	50.13	69.67	82.05	90.91	100.0
+per-sample (67 grouped samples; below-floor samples excluded)	745	contamination	0.0	1.59	3.09	5.12	9.88
+per-sample (67 grouped samples; below-floor samples excluded)	745	n50	1322.0	5597.5	8688.0	16294.0	177059.0
+sitecov (below-floor samples excluded)	928	completeness	50.01	69.25	81.88	90.98	100.0
+sitecov (below-floor samples excluded)	928	contamination	0.0	1.68	3.2	5.53	9.99
+sitecov (below-floor samples excluded)	928	n50	1604.0	5350.5	8100.0	15008.5	177059.0
+coassembly	215	completeness	50.91	70.88	83.24	92.03	100.0
+coassembly	215	contamination	0.0	1.78	3.22	4.98	9.89
+coassembly	215	n50	1688.0	5501.0	8637.0	13988.0	185814.0
+sitecov union, co-assembly groups	327	completeness	50.06	70.28	83.16	91.75	100.0
+sitecov union, co-assembly groups	327	contamination	0.0	1.86	3.17	5.36	9.94
+sitecov union, co-assembly groups	327	n50	1894.0	5596.0	8605.0	15926.0	177059.0

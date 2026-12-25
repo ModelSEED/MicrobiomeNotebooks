@@ -44,6 +44,10 @@ This note is for the session that continues this work from the "MicrobiomeNotebo
 
 **poplar:** idle (no runs in `/scratch1/afreiburger/grow_hybrid_stage/runs/` or `/scratch/afreiburger/grow_hybrid/runs/`). All assemblies are done.
 
+**Update 2026-12-02, 6:50 AM CST: sitecov is complete too.** All 75 units are through CheckM, and both GTDB-Tk batches are done (sitecov 929 MAGs, co-assembly 215), with summaries in `multisample_binning_2026/gtdbtk/`. The final `compare.py` run is in `comparison/`, and its results are in the README History. The watchers still run but have nothing left to do; whether to stop them is the user's decision.
+
+**Update 2026-12-03:** both watchers are gone (they ended with FM's Dec 2 shutdown and reboots) and there is nothing left for them to do, so do not restart them. The 3,350 new MAGs (2,206 per-sample + 929 sitecov + 215 co-assembly) were dereplicated with skani 0.3.2 into 2,211 genomes at 99% ANI and 1,559 species at 95%: `multisample_binning_2026/comparison/mag_clusters_skani.tsv`.
+
 ## Watchers
 
 | driver | scope | python PID (2026-11-29) | log |
