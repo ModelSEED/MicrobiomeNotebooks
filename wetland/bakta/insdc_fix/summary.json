@@ -1,0 +1,51 @@
+{
+ "assemblies": 1545,
+ "fit_n": 1240,
+ "fit_slope": 0.98,
+ "fit_r2": 0.96,
+ "median_us_per_pair": 0.22,
+ "step_job_days": 163.7,
+ "total_job_days": 265.3,
+ "step_share_pct": 62,
+ "over_1_day": 33,
+ "largest": {
+  "assembly": "SRR11241200_reasm1to2kb",
+  "contigs": 1280957,
+  "genes": 1833928,
+  "before_days": 6.6,
+  "after_min": 7.1
+ },
+ "checked": 7,
+ "patched": [
+  {
+   "assembly": "SRR11576545_reasm1to2kb",
+   "before_s": 781,
+   "after_s": 17,
+   "faster": 46
+  },
+  {
+   "assembly": "SRR11847930_reasm1to2kb",
+   "before_s": 5042,
+   "after_s": 49,
+   "faster": 103
+  },
+  {
+   "assembly": "SRR12172649_reasm1to2kb",
+   "before_s": 66374,
+   "after_s": 164,
+   "faster": 405
+  },
+  {
+   "assembly": "SRR14699985_reasm1to2kb",
+   "before_s": 271411,
+   "after_s": 288,
+   "faster": 942
+  },
+  {
+   "assembly": "SRR11241200_reasm1to2kb",
+   "before_s": 572232,
+   "after_s": 428,
+   "faster": 1337
+  }
+ ]
+}

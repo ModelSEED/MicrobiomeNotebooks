@@ -247,3 +247,7 @@ wetland/bakta/results/merge.log
 # DRAM2 v1 (1,184-MAG set) large tables, kept locally beside the run-4 (1,206) results
 wetland/dram2/results/v1_1184/raw-annotations.all.tsv.gz
 wetland/dram2/results/v1_1184/dram2_genes_coding_noncoding.tsv.gz
+
+# Wetland KOFAMSCAN + RAST collection (2026-12-21, Andrew): 378 MB, rast_genes.tsv.gz alone is 304 MB (> GitHub 100 MB limit).
+# Not for git: to be deposited on Zenodo later. Rebuild with wetland/kbdl_annotation/collect_kofam_rast.py.
+wetland/kbdl_annotation/results/

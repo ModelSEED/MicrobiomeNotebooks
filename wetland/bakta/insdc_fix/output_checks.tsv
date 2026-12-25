@@ -1,0 +1,8 @@
+assembly	how	files_compared	result
+SRR7151614_reasm1to2kb	full Bakta run, poplar vs the stored TF run	11 file types	identical apart from dates and run times
+SRR5823773_reasm1to2kb	full Bakta run, poplar vs the stored TF run	11 file types	identical apart from dates and run times
+SRR11576545_reasm1to2kb	re-export from the stored JSON	gbff embl gff3 tsv faa ffn	identical apart from dates
+SRR11847930_reasm1to2kb	re-export from the stored JSON	gbff embl gff3 tsv faa ffn	identical apart from dates
+SRR12172649_reasm1to2kb	re-export from the stored JSON	gbff embl gff3 tsv faa ffn	identical apart from dates
+SRR14699985_reasm1to2kb	re-export from the stored JSON	gbff embl gff3 tsv faa ffn	identical apart from dates
+SRR11241200_reasm1to2kb	re-export from the stored JSON	gbff embl gff3 tsv faa ffn	identical apart from dates

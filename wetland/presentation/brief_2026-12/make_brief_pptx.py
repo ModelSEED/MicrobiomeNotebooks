@@ -27,6 +27,7 @@ FD = json.load(open(os.path.join(HERE, "figure_data.json")))
 CE, AN, PI, FL, AS, GE, SC, PR = (FD[k] for k in ("census", "annotation", "pilots", "floor", "assign", "genes", "shortcut", "progress"))
 ID = FD["identification"]
 KO, SL = FD["ko"], FD["species_level"]
+BX = json.load(open(os.path.join(HERE, "..", "..", "bakta", "insdc_fix", "summary.json")))   # 2026-12-22, collect_and_plot.py
 
 # ------------------------------------------------ palette and type (prFBA make_deck.py)
 INK = RGBColor(0x10, 0x29, 0x2E)
@@ -564,6 +565,32 @@ def s_edge(prs):
              "more genes, and 69 % of them got a UniRef hit.")
 
 
+def s_bakta_export(prs):
+    """Added 2026-12-22 (the other slides are the 2 December status)."""
+    L = BX["largest"]
+    fig_slide(prs, head="One slow loop took most of Bakta's time; now fixed",
+              sub="Writing the GenBank file, Bakta 1.11.4 searched the full gene list once per contig. The fix sorts the genes by contig once, then looks them up.",
+              fig="F_bakta_export.png", alt="Log-log plot of the GenBank export time against contigs times genes, before and after the fix",
+              cards=((f"{BX['step_share_pct']} %", f"of all Bakta run time ({BX['step_job_days']:.0f} of {BX['total_job_days']:.0f} job-days) went to this one step", AMBER_TXT),
+                     (f"{L['before_days']:.1f} days → {L['after_min']:.0f} min", f"for the largest one, with {L['contigs'] / 1e6:.1f} million contigs", TEAL),
+                     ("Same output", f"annotation and sequence files identical, dates aside, on {BX['checked']} re-checked assemblies", TEAL)),
+              foot="bakta/insdc_fix/  ·  METHODS.md §3.1  ·  fixed in Bakta 1.12.0 (oschwengers/bakta #397); backported here to 1.11.4",
+              text="Data: the wetland assemblies finished by 22 December 2026. The problem. Once the genes are annotated, Bakta writes them out contig by contig. Version 1.11.4 looked through "
+                   "the complete gene list again for every contig, so the time grew with contigs times genes. That is harmless "
+                   f"for one genome, but the largest set here has {L['contigs']:,} contigs and {L['genes']:,} genes: over two "
+                   f"trillion comparisons on one CPU thread. Across {BX['assemblies']:,} finished assemblies the step's time follows "
+                   f"contigs times genes almost exactly (slope {BX['fit_slope']}, R2 {BX['fit_r2']}), and {BX['over_1_day']} assemblies spent "
+                   "more than a day in it. "
+                   "The fix. The genes are sorted by contig once, and each contig then takes its own genes from that index. Bakta's "
+                   "authors made the same change in version 1.12.0. We applied it to 1.11.4 instead of upgrading, because 1.12 also "
+                   "changes how genes at contig ends are called and all other assemblies were annotated with 1.11.4. "
+                   "What it changes. Only the run time: the files are the same apart from dates and run times, so no finished "
+                   "assembly has to be redone. The last 13 assemblies, all large 1–2 kb sets, were annotated with the fixed version in 4.7 to 8.9 hours each. "
+                   "The teal dots are the same step repeated with the fix on five finished assemblies. The chart leaves out the "
+                   "smallest assemblies (under a billion contig-gene pairs), where the step took 15 seconds at the median. A job-day is one "
+                   "Bakta job running for one day.")
+
+
 def s_shortcut(prs):
     a, b = SC["SRR19116067"], SC["SRR8556606"]
     fig_slide(prs, head="Assembling only the unexplained reads saves too little",
@@ -686,7 +713,7 @@ def main():
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(W), Inches(H)
     for fn in (s_cover, s_system, s_pipeline, s_scope, s_quality, s_identity, s_novel_families, s_unidentified, s_species_level, s_annotation, s_reads, s_floor, s_assign,
-               s_genes, s_bakta_method, s_ko, s_edge, s_shortcut, s_status, s_models_now, s_models_plan, s_open, s_summary):
+               s_genes, s_bakta_method, s_ko, s_edge, s_bakta_export, s_shortcut, s_status, s_models_now, s_models_plan, s_open, s_summary):
         fn(prs)
     prs.core_properties.title = "Wetland metagenomes: status, 2 December 2026"
     prs.core_properties.author = "Andrew Freiburger"

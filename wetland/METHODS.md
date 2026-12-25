@@ -141,6 +141,31 @@ Since 2026-11-29 it runs in coding mode, with `--skip-trna --skip-tmrna --skip-r
 - **Full annotation kept.** The 100 assemblies finished before the switch have it; a `runs/<asm>/MODE` file marks
   coding mode.
 
+**Slow GenBank export, fixed (2026-12-22).** Bakta 1.11.4 needed days for the largest assemblies, almost all of it in one
+step after the genes were annotated: writing the GenBank and EMBL files.
+
+- **Problem.** For every contig, `build_biopython_sequence_list` (`bakta/io/insdc.py`) searched the complete list of
+  genes for those on that contig. The work grows with contigs × genes, on one thread. For one genome this is
+  negligible. The 1–2 kb set of SRR11241200 has 1,280,957 contigs and 1,833,928 genes, so 2.3 × 10¹² comparisons, and
+  the step took 6.6 days.
+- **Extent.** Over the 1,545 assemblies finished by 2026-12-22, the step's time follows contigs × genes (log–log slope
+  0.98, R² 0.96; about 0.22 µs per pair). It took 164 of the 265 job-days of Bakta run time (62%), and more than a day
+  in 33 assemblies.
+- **Fix.** The genes are indexed by contig once, and each contig then looks up its own. The work grows with
+  contigs + genes. Bakta's authors made the same change in version 1.12.0 (issue #397). We applied it to 1.11.4 rather
+  than upgrade, because 1.12 also changes how genes at contig ends are called, and the other assemblies were annotated
+  with 1.11.4.
+- **Effect.** Repeating the step on five finished assemblies took 17 s to 7 min instead of 13 min to 6.6 days (46 to
+  1,337 times faster). SRR11241200 went from 6.6 days to 7 min.
+- **Results are unchanged.** The files from the fixed version match the stored ones on 7 of 7 assemblies compared,
+  apart from dates and run times: two full runs (11 file types) and five re-exports (GenBank, EMBL, GFF3, TSV and
+  both gene sequence files), among them SRR11241200, the slowest. No finished assembly needs to be redone.
+- **Use.** The last 13 assemblies, all large 1–2 kb sets, were annotated with the fixed version in 4.7 to 8.9 hours each.
+  Three finished sets in their size range (1.4–2.8 GB) had taken 4.6 to 6.9 days without it. All 1,558 assemblies were
+  done on 2026-12-23.
+
+Patch, timings, checks and figure script: `bakta/insdc_fix/`.
+
 ### 3.2 Why Bakta misses genes on short contigs
 
 Bakta calls genes on linear contigs with pyrodigal set to `closed=True` (`bakta/features/cds.py`). Pyrodigal then
@@ -218,7 +243,7 @@ Abundance comes from read mapping: reads per contig, from minimap2 `-x sr` with 
 |---|---|---|
 | Assembly | MEGAHIT 1.2.9 (KBase app; local static build) | KBase; poplar, workstation, TF |
 | Read mapping, contig matching | minimap2 2.28 | all |
-| Gene annotation | Bakta 1.11.4, DB 6.0-full; pyrodigal 3.7.1; DIAMOND 2.2.9 | poplar |
+| Gene annotation | Bakta 1.11.4 (GenBank-export fix of 1.12.0 backported for the last 13 assemblies, §3.1), DB 6.0-full; pyrodigal 3.7.1; DIAMOND 2.2.9 | poplar, workstation, TF |
 | Species clusters | skani 0.3.1 (census run 4) | poplar, workstation |
 
 ## Status (2026-11-29)
