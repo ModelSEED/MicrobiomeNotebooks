@@ -15,7 +15,8 @@
 #      <run>.reads_total, DONE. On poplar the 1-2 kb contigs also go straight to the Bakta inputs (coding mode).
 #   Reads and MEGAHIT temp are deleted after each sample. The workstation collector (collect_reasm1k.sh) pulls done/,
 #   checks reproduction against the KBase assembly and computes read shares per class.
-# Config by env: B (work dir), TMPROOT, JOBS, THREADS, MEM (bytes), MH (megahit wrapper), MM2, BAKTA_IN (optional).
+# Config by env: B (work dir), TMPROOT, JOBS, THREADS, MEM (bytes), MH (megahit wrapper), MM2, BAKTA_IN (optional),
+#   UNASM_HANDOFF (optional: hand the reads to the unassembled-read GPU worker instead of deleting them), UNASM_MAXQ (4).
 # Usage: B=... setsid nohup bash reasm1k_driver.sh LIST.tsv > B/driver.log 2>&1 < /dev/null &
 #   LIST.tsv columns: run, read_count, base_count, fastq_ftp, fastq_bytes, fastq_md5 (no header)
 set -uo pipefail
@@ -23,7 +24,7 @@ LIST=$1
 : "${B:?}" "${MH:?}" "${MM2:?}"; TMPROOT=${TMPROOT:-$B/tmp}; JOBS=${JOBS:-2}; THREADS=${THREADS:-16}; MEM=${MEM:-100000000000}
 BAKTA_IN=${BAKTA_IN:-}; NPART=${NPART:-16}
 mkdir -p "$B/work" "$B/done" "$TMPROOT"
-export B TMPROOT THREADS MEM MH MM2 BAKTA_IN NPART
+export B TMPROOT THREADS MEM MH MM2 BAKTA_IN NPART UNASM_HANDOFF UNASM_MAXQ
 ev() { echo "[$(date '+%F %T')] $*" >> "$B/events.log"; }; export -f ev
 exec 9> "$B/driver.lock"; flock -n 9 || { echo "another driver is running"; exit 1; }
 
@@ -90,6 +91,23 @@ one() {
   cp megahit_out/log "$d.tmp/$r.megahit.log" 2>/dev/null
   if [ -n "$BAKTA_IN" ]; then cp "$d.tmp/$r.1to2kb.fa" "$BAKTA_IN/.${r}_reasm1to2kb.fna" && mv "$BAKTA_IN/.${r}_reasm1to2kb.fna" "$BAKTA_IN/${r}_reasm1to2kb.fna"; fi
   rm -rf "$d"; mv "$d.tmp" "$d"; touch "$d/DONE"
+  if [ -n "${UNASM_HANDOFF:-}" ]; then
+    # 2026-12-02 (Andrew: hook the unassembled-read GPU cascade into this driver): instead of deleting the reads, hand
+    # them with the 1 kb assembly to UNASM_HANDOFF/<run>/ (READY last) for prFBA/unassembled_campaign/
+    # wetland_handoff_worker.py, which maps the run's unassembled pairs and then deletes them. If the queue already holds
+    # UNASM_MAXQ runs or the disk is short, the reads are deleted as before (HANDOFF_SKIP; re-download later).
+    q=$(ls -d "$UNASM_HANDOFF"/*/READY 2>/dev/null | wc -l)
+    if [ "$q" -lt "${UNASM_MAXQ:-4}" ] && [ "$(df --output=avail -B1 "$UNASM_HANDOFF" | tail -1)" -gt $(( 3 * (S[0] + S[1]) + 100000000000 )) ]; then
+      h="$UNASM_HANDOFF/$r"; rm -rf "$h" "$h.tmp"; mkdir -p "$h.tmp"
+      if cp "$d/$r.min1000.fa.gz" "$h.tmp/" && mv "$w/$f1" "$w/$f2" "$h.tmp/" && mv "$h.tmp" "$h" && touch "$h/READY"; then
+        ev "HANDOFF $r"
+      else
+        ev "HANDOFF_FAILED $r"; rm -rf "$h.tmp"
+      fi
+    else
+      ev "HANDOFF_SKIP $r queue=$q"
+    fi
+  fi
   cd "$B"; rm -rf "$w"
   ev "DONE $r map $(( $(date +%s) - t0 ))s"
 }

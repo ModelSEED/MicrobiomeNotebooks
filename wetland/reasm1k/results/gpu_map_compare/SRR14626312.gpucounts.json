@@ -1,0 +1,16 @@
+{
+ "run": "SRR14626312",
+ "rule": "each mate on its best (score, then columns) candidate among those with columns >= 0.5 x L, identity >= 0.9, score > 0",
+ "L": 151.0,
+ "min_qcov": 0.5,
+ "min_id": 0.9,
+ "mates_with_candidate": 43227856,
+ "mates_counted": 37180212,
+ "pass0_mates_aligned": 37180212,
+ "pairs": 28594005,
+ "ena_read_count": 28594005,
+ "pairs_match": true,
+ "counted_vs_pass0": 1.0,
+ "reads_total": 57188010,
+ "contigs_with_reads": 107734
+}

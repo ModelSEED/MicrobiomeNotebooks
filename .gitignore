@@ -251,3 +251,11 @@ wetland/dram2/results/v1_1184/dram2_genes_coding_noncoding.tsv.gz
 # Wetland KOFAMSCAN + RAST collection (2026-12-21, Andrew): 378 MB, rast_genes.tsv.gz alone is 304 MB (> GitHub 100 MB limit).
 # Not for git: to be deposited on Zenodo later. Rebuild with wetland/kbdl_annotation/collect_kofam_rast.py.
 wetland/kbdl_annotation/results/
+
+# Wetland drivers: backups, logs, locks and the 1.2 GB mapping test (2026-12-26)
+wetland/**/*.bak*
+wetland/**/*.unused
+wetland/reasm1k/kbase/*.log
+wetland/**/*.lock
+wetland/reasm1k/kbase/maptest/
+wetland/**/__pycache__/
